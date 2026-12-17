@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${category == null} ? 'Nouvelle catégorie' : ${category.name}, 'categories', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/carte/categories}"><i class="fa-solid fa-arrow-left"></i>Catégories</a>
+    <div class="adm-page-head">
+        <h1 th:text="${category == null} ? 'Nouvelle catégorie' : |Modifier « ${category.name} »|">Catégorie</h1>
+    </div>
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${category == null} ? @{/admin/carte/categories/nouvelle} : @{/admin/carte/categories/{id}/modifier(id=${category.id})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-8">
+                                <label class="form-label" for="name">Nom</label>
+                                <input class="form-control" th:field="*{name}" maxlength="80" required
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{name}">Erreur</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label" for="displayOrder">Ordre d'affichage</label>
+                                <input class="form-control" type="number" min="0" th:field="*{displayOrder}"
+                                       th:classappend="${#fields.hasErrors('displayOrder')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{displayOrder}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Description</label>
+                                <textarea class="form-control" rows="2" th:field="*{description}" maxlength="500"
+                                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                                <div class="invalid-feedback" th:errors="*{description}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="imageUrl">Image <span class="text-muted-lt fw-normal">(adresse, facultatif)</span></label>
+                                <input class="form-control" th:field="*{imageUrl}" maxlength="500" placeholder="/images/categories/entrees.jpg"
+                                       th:classappend="${#fields.hasErrors('imageUrl')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{imageUrl}">Erreur</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="@{/admin/carte/categories}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-5" th:if="${category != null}">
+            <section class="adm-danger-zone">
+                <h2>Supprimer la catégorie</h2>
+                <form th:action="@{/admin/carte/categories/{id}/supprimer(id=${category.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer la catégorie « ${category.name} » ?|">
+                    <th:block th:if="${category.dishCount > 0}">
+                        <p class="small text-muted-lt" th:text="|Elle contient ${@adm.plural(category.dishCount, 'plat', 'plats')} : choisissez la catégorie qui les recevra.|">Plats</p>
+                        <label class="form-label" for="reassignTo">Déplacer les plats vers</label>
+                        <select class="form-select mb-3" id="reassignTo" name="reassignTo" required>
+                            <option value="">Choisir…</option>
+                            <option th:each="o : ${others}" th:value="${o.id}" th:text="${o.name}">Catégorie</option>
+                        </select>
+                    </th:block>
+                    <p class="small text-muted-lt" th:if="${category.dishCount == 0}">Elle ne contient aucun plat.</p>
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt" th:disabled="${category.dishCount > 0 and #lists.isEmpty(others)}">
+                        <i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

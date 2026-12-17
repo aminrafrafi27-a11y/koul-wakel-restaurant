@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Valider ma commande')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/ambiance.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/panier}">Panier</a> / Validation</div>
+            <h1>Valider ma commande</h1>
+            <p>Choisissez comment vous souhaitez être servi, vérifiez vos informations, puis confirmez.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <form th:action="@{/commande}" th:object="${form}" method="post" novalidate data-checkout
+                  th:attr="data-subtotal=${cart.subtotal},data-delivery-total=${cart.deliveryTotal}">
+                <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Erreur</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <!-- 1. Type de commande -->
+                        <section class="lt-card mb-4">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">1</span>
+                                <h2>Type de commande</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <div class="row g-3" role="radiogroup" aria-label="Type de commande">
+                                    <div class="col-md-4">
+                                        <label class="lt-choice">
+                                            <input type="radio" th:field="*{type}" value="SUR_PLACE" data-order-type>
+                                            <span class="lt-choice-body">
+                                                <i class="fa-solid fa-chair"></i>
+                                                <strong>Sur place</strong>
+                                                <small>Vous êtes au restaurant : choisissez votre table.</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="lt-choice">
+                                            <input type="radio" th:field="*{type}" value="A_EMPORTER" data-order-type>
+                                            <span class="lt-choice-body">
+                                                <i class="fa-solid fa-bag-shopping"></i>
+                                                <strong>À emporter</strong>
+                                                <small>Retrait au comptoir dès que la commande est prête.</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="lt-choice">
+                                            <input type="radio" th:field="*{type}" value="LIVRAISON" data-order-type>
+                                            <span class="lt-choice-body">
+                                                <i class="fa-solid fa-motorcycle"></i>
+                                                <strong>Livraison</strong>
+                                                <small th:text="|À domicile, ${@fmt.money(cart.deliveryFee)} de frais.|">À domicile.</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('type')}" th:errors="*{type}">Type</div>
+                            </div>
+                        </section>
+
+                        <!-- 2a. Sur place : table -->
+                        <section class="lt-card mb-4" data-type-section="SUR_PLACE">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">2</span>
+                                <h2>Votre table</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <p class="lt-muted-note">Tables libres en ce moment (et celle où vous êtes déjà installé, le cas échéant).</p>
+                                <div class="row g-2" th:unless="${#lists.isEmpty(tables)}">
+                                    <div class="col-4 col-sm-3 col-md-2" th:each="t : ${tables}">
+                                        <label class="lt-choice lt-choice-table">
+                                            <input type="radio" th:field="*{tableId}" th:value="${t.id}">
+                                            <span class="lt-choice-body">
+                                                <strong th:text="|N° ${t.number}|">N° 1</strong>
+                                                <small th:text="|${t.capacity} pers.|">4 pers.</small>
+                                                <small th:if="${t.location != null}" th:text="${t.location}">Salle</small>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="lt-empty" th:if="${#lists.isEmpty(tables)}">
+                                    <i class="fa-solid fa-chair"></i>Toutes les tables sont occupées pour le moment :
+                                    choisissez « À emporter » ou adressez-vous à l'accueil.
+                                </div>
+                                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('tableProvided')}"
+                                     th:errors="*{tableProvided}">Table</div>
+                            </div>
+                        </section>
+
+                        <!-- 2b. À emporter -->
+                        <section class="lt-card mb-4" data-type-section="A_EMPORTER">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">2</span>
+                                <h2>Retrait au restaurant</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <div class="lt-contact-line mb-0">
+                                    <i class="fa-solid fa-store"></i>
+                                    <div>
+                                        <strong class="d-block" th:text="${@restaurantProperties.fullAddress}">Adresse</strong>
+                                        <span class="lt-muted-note">Présentez votre numéro de commande au comptoir.
+                                            Préparation estimée : <strong th:text="${@fmt.minutes(cart.preparationTime)}">20 min</strong> après confirmation.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 2c. Livraison -->
+                        <section class="lt-card mb-4" data-type-section="LIVRAISON">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">2</span>
+                                <h2>Adresse de livraison</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="contactName">Nom du client</label>
+                                        <input type="text" class="form-control" th:field="*{contactName}" maxlength="120" autocomplete="name"
+                                               th:classappend="${#fields.hasErrors('contactName') or #fields.hasErrors('contactNameProvided')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('contactName')}" th:errors="*{contactName}">Nom</div>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('contactNameProvided')}" th:errors="*{contactNameProvided}">Nom</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="contactPhone">Téléphone</label>
+                                        <input type="tel" class="form-control" th:field="*{contactPhone}" maxlength="20" autocomplete="tel"
+                                               placeholder="+216 20 000 000"
+                                               th:classappend="${#fields.hasErrors('contactPhone') or #fields.hasErrors('contactPhoneProvided')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('contactPhone')}" th:errors="*{contactPhone}">Tél.</div>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('contactPhoneProvided')}" th:errors="*{contactPhoneProvided}">Tél.</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="address">Adresse</label>
+                                        <input type="text" class="form-control" th:field="*{address}" maxlength="255" autocomplete="street-address"
+                                               placeholder="N°, rue, ville"
+                                               th:classappend="${#fields.hasErrors('address') or #fields.hasErrors('addressProvided')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('address')}" th:errors="*{address}">Adresse</div>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('addressProvided')}" th:errors="*{addressProvided}">Adresse</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="instructions">Instructions de livraison <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                        <input type="text" class="form-control" th:field="*{instructions}" maxlength="500"
+                                               placeholder="Étage, code d'accès, point de repère…"
+                                               th:classappend="${#fields.hasErrors('instructions')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('instructions')}" th:errors="*{instructions}">Instructions</div>
+                                    </div>
+                                </div>
+                                <p class="lt-muted-note mt-3 mb-0">
+                                    <i class="fa-solid fa-map-location-dot me-1"></i>Zone desservie :
+                                    <span th:text="${@restaurantProperties.deliveryZone}">zone</span>.
+                                </p>
+                            </div>
+                        </section>
+
+                        <!-- 3. Remarques -->
+                        <section class="lt-card mb-4">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">3</span>
+                                <h2>Remarques pour la cuisine</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <label class="form-label visually-hidden" for="notes">Remarques</label>
+                                <textarea class="form-control" th:field="*{notes}" rows="3" maxlength="500"
+                                          placeholder="Allergies, cuisson, sans oignons… (facultatif)"
+                                          th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid'"></textarea>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}">Remarques</div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Récapitulatif -->
+                    <div class="col-lg-4">
+                        <aside class="lt-card lt-card-body lt-summary">
+                            <h2 class="h5 mb-3">Votre commande</h2>
+                            <ul class="list-unstyled mb-3">
+                                <li class="lt-summary-row" th:each="line : ${cart.lines}">
+                                    <span><strong th:text="|${line.quantity} ×|">1 ×</strong> <span th:text="${line.name}">Plat</span></span>
+                                    <span class="lt-nowrap" th:text="${@fmt.money(line.lineTotal)}">0 DT</span>
+                                </li>
+                            </ul>
+                            <div class="lt-summary-row border-top pt-3"><span>Sous-total</span><strong th:text="${@fmt.money(cart.subtotal)}">0 DT</strong></div>
+                            <div class="lt-summary-row" data-delivery-row>
+                                <span>Frais de livraison</span><span th:text="${@fmt.money(cart.deliveryFee)}">5 DT</span>
+                            </div>
+                            <div class="lt-summary-row lt-summary-total">
+                                <span>Total</span>
+                                <span data-checkout-total th:text="${@fmt.money(cart.totalFor(form.type))}">0 DT</span>
+                            </div>
+                            <div class="lt-pay-note my-3">
+                                <i class="fa-solid fa-hand-holding-dollar mt-1"></i>
+                                <span data-payment-label th:text="${form.type != null and form.type.name() == 'LIVRAISON'}
+                                        ? 'Paiement à la livraison (espèces ou carte), aucun paiement en ligne.'
+                                        : 'Paiement sur place (espèces ou carte), aucun paiement en ligne.'">Paiement sur place.</span>
+                            </div>
+                            <button type="submit" class="btn btn-lt-gold btn-lg w-100">
+                                <i class="fa-solid fa-check me-2"></i>Confirmer la commande
+                            </button>
+                            <a class="btn btn-link w-100 mt-2" th:href="@{/panier}">Modifier le panier</a>
+                            <p class="lt-muted-note mb-0 mt-2">
+                                Commande au nom de <strong th:text="${profile.fullName}">Client</strong>.
+                                Vous pourrez l'annuler tant que le restaurant ne l'a pas confirmée.
+                            </p>
+                        </aside>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

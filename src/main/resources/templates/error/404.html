@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Page introuvable')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-error">
+    <div class="lt-fade-in" style="max-width: 560px;">
+        <div class="lt-error-code">404</div>
+        <h1 class="h2 mt-2">Page introuvable</h1>
+        <div class="lt-divider-gold mx-auto"></div>
+        <p class="text-muted-lt mb-4" th:if="${message != null}" th:text="${message}">Ressource introuvable.</p>
+        <p class="text-muted-lt mb-4" th:unless="${message != null}">
+            La page <code th:text="${path}">/</code> n'existe pas ou a été déplacée.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a th:href="@{/}" class="btn btn-lt-primary"><i class="fa-solid fa-house me-2"></i>Retour à l'accueil</a>
+            <a th:href="@{/menu}" class="btn btn-lt-outline"><i class="fa-solid fa-book-open me-2"></i>Voir le menu</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

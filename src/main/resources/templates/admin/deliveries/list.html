@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Livraisons', 'livraisons', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Livraisons</h1>
+            <p th:text="${#lists.isEmpty(availableCouriers)} ? 'Aucun livreur disponible pour le moment.'
+                : |${@adm.plural(#lists.size(availableCouriers), 'livreur disponible', 'livreurs disponibles')} pour une nouvelle course.|">Livreurs</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/livreurs}"><i class="fa-solid fa-motorcycle me-2"></i>Livreurs</a>
+        </div>
+    </div>
+
+    <nav class="adm-tabs" aria-label="États des livraisons">
+        <a th:href="@{/admin/livraisons(livreur=${livreur})}" th:classappend="${statut == null} ? 'active'">Toutes</a>
+        <a th:href="@{/admin/livraisons(statut='EN_ATTENTE', livreur=${livreur})}" th:classappend="${statut != null and statut.name() == 'EN_ATTENTE'} ? 'active'">
+            À affecter<span class="adm-tab-count" th:if="${adminNav.waitingDeliveries > 0}" th:text="${adminNav.waitingDeliveries}">0</span></a>
+        <a th:href="@{/admin/livraisons(statut='ASSIGNEE', livreur=${livreur})}" th:classappend="${statut != null and statut.name() == 'ASSIGNEE'} ? 'active'">Assignées</a>
+        <a th:href="@{/admin/livraisons(statut='EN_COURS', livreur=${livreur})}" th:classappend="${statut != null and statut.name() == 'EN_COURS'} ? 'active'">En route</a>
+        <a th:href="@{/admin/livraisons(statut='LIVREE', livreur=${livreur})}" th:classappend="${statut != null and statut.name() == 'LIVREE'} ? 'active'">Livrées</a>
+        <a th:href="@{/admin/livraisons(statut='ECHOUEE', livreur=${livreur})}" th:classappend="${statut != null and statut.name() == 'ECHOUEE'} ? 'active'">Échecs</a>
+    </nav>
+
+    <form class="adm-filters" th:action="@{/admin/livraisons}" method="get">
+        <input type="hidden" name="statut" th:value="${statut}">
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-6 col-md-4 col-xl-3">
+                <label class="form-label" for="livreur">Livreur</label>
+                <select class="form-select" id="livreur" name="livreur" data-submit-on-change>
+                    <option value="">Tous les livreurs</option>
+                    <option th:each="c : ${couriers}" th:value="${c.id}" th:text="${c.fullName}" th:selected="${c.id == livreur}">Livreur</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <noscript><button type="submit" class="btn btn-lt-primary btn-sm-lt">Filtrer</button></noscript>
+                <a class="btn btn-lt-outline btn-sm-lt" th:if="${livreur != null}" th:href="@{/admin/livraisons(statut=${statut})}">Tous les livreurs</a>
+            </div>
+        </div>
+    </form>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${@adm.plural(page.totalElements, 'livraison', 'livraisons')}">0 livraison</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+            <table class="table lt-table adm-deliveries">
+                <thead><tr><th>Commande</th><th>Adresse</th><th>Livreur</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${page.content}">
+                    <td class="lt-nowrap">
+                        <a class="fw-semibold" th:href="@{/admin/commandes/{id}(id=${d.orderId})}" th:text="${d.orderNumber}">CMD</a>
+                        <span class="adm-sub" th:text="${#temporals.format(d.orderDate, 'dd/MM/yyyy HH:mm')}">Date</span>
+                        <span class="adm-sub" th:text="|${@fmt.money(d.orderTotal)} · ${d.orderStatus.label}|">Total</span>
+                    </td>
+                    <td>
+                        <strong th:text="${d.contactName}">Client</strong>
+                        <span class="adm-sub" th:text="${d.address}">Adresse</span>
+                        <span class="adm-sub"><a th:href="'tel:' + ${d.contactPhone}" th:text="${d.contactPhone}">Tél.</a></span>
+                        <span class="adm-sub fst-italic" th:if="${d.instructions != null}" th:text="'« ' + ${d.instructions} + ' »'">Instructions</span>
+                    </td>
+                    <td>
+                        <a th:if="${d.deliveryPersonId != null}" th:href="@{/admin/livreurs/{id}(id=${d.deliveryPersonId})}" th:text="${d.deliveryPersonName}">Livreur</a>
+                        <span th:if="${d.deliveryPersonId == null}" class="text-muted-lt">Personne</span>
+                        <span class="adm-sub" th:if="${d.assignedAt != null}" th:text="|Affecté le ${#temporals.format(d.assignedAt, 'dd/MM à HH:mm')}|">Affecté</span>
+                        <span class="adm-sub" th:if="${d.deliveredAt != null}" th:text="|Livré le ${#temporals.format(d.deliveredAt, 'dd/MM à HH:mm')}|">Livré</span>
+                    </td>
+                    <td><span class="lt-status" th:classappend="'lt-status-' + ${d.status}" th:text="${d.statusLabel}">État</span></td>
+                    <td>
+                        <div class="adm-actions">
+                            <!-- Affectation ou changement de livreur -->
+                            <th:block th:if="${@adm.canAssign(d)}">
+                                <form class="d-flex gap-1" th:if="${!#lists.isEmpty(availableCouriers)}"
+                                      th:action="@{/admin/livraisons/{id}/affecter(id=${d.id})}" method="post">
+                                    <input type="hidden" name="back" th:value="${currentUrl}">
+                                    <label class="visually-hidden" th:for="|courier${d.id}|">Livreur</label>
+                                    <select class="form-select form-select-sm" th:id="|courier${d.id}|" name="deliveryPersonId" required>
+                                        <option value="" th:text="${d.deliveryPersonId == null} ? 'Choisir…' : 'Changer…'">Choisir…</option>
+                                        <option th:each="c : ${availableCouriers}" th:value="${c.id}" th:text="${c.fullName}">Livreur</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-lt-primary btn-adm" th:text="${d.deliveryPersonId == null} ? 'Affecter' : 'Changer'">Affecter</button>
+                                </form>
+                                <span class="small text-muted-lt" th:if="${#lists.isEmpty(availableCouriers) and d.deliveryPersonId == null}">Aucun livreur libre</span>
+                            </th:block>
+                            <a th:if="${d.status.name() == 'EN_ATTENTE' and d.orderStatus.name() == 'EN_ATTENTE'}" class="btn btn-lt-outline btn-adm"
+                               th:href="@{/admin/commandes/{id}(id=${d.orderId})}">Confirmer la commande</a>
+
+                            <form th:if="${d.status.name() == 'ASSIGNEE' and d.orderStatus.name() == 'PRETE'}"
+                                  th:action="@{/admin/livraisons/{id}/depart(id=${d.id})}" method="post">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-primary btn-adm"><i class="fa-solid fa-motorcycle me-1"></i>Départ</button>
+                            </form>
+                            <span th:if="${d.status.name() == 'ASSIGNEE' and d.orderStatus.name() != 'PRETE'}" class="small text-muted-lt">En cuisine</span>
+
+                            <form th:if="${d.status.name() == 'EN_COURS'}" th:action="@{/admin/livraisons/{id}/livree(id=${d.id})}" method="post">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-primary btn-adm"><i class="fa-solid fa-check me-1"></i>Livrée</button>
+                            </form>
+
+                            <details class="adm-inline-form" th:if="${d.status.name() == 'ASSIGNEE' or d.status.name() == 'EN_COURS'}">
+                                <summary class="btn btn-lt-danger-soft btn-adm">Échec</summary>
+                                <form th:action="@{/admin/livraisons/{id}/echec(id=${d.id})}" method="post">
+                                    <input type="hidden" name="back" th:value="${currentUrl}">
+                                    <label class="form-label small" th:for="|reason${d.id}|">Motif</label>
+                                    <input class="form-control form-control-sm" th:id="|reason${d.id}|" name="reason" maxlength="200"
+                                           placeholder="Client absent, adresse introuvable…">
+                                    <button type="submit" class="btn btn-lt-danger-soft btn-adm mt-2">Confirmer l'échec</button>
+                                </form>
+                            </details>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}">
+            <i class="fa-solid fa-motorcycle"></i>Aucune livraison dans cette liste.
+        </div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

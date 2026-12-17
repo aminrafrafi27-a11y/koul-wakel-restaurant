@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${dish == null} ? 'Nouveau plat' : ${dish.name}, 'plats', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/carte/plats}"><i class="fa-solid fa-arrow-left"></i>Plats</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${dish == null} ? 'Nouveau plat' : |Modifier « ${dish.name} »|">Plat</h1>
+            <p th:if="${dish != null}">
+                <a th:href="@{/admin/carte/plats/{id}/recette(id=${dish.id})}"><i class="fa-solid fa-scale-balanced me-1"></i>Recette et ingrédients</a>
+                · <a th:href="@{/menu/{id}(id=${dish.id})}" target="_blank" rel="noopener">Voir sur le site</a>
+            </p>
+        </div>
+    </div>
+
+    <form th:action="${dish == null} ? @{/admin/carte/plats/nouveau} : @{/admin/carte/plats/{id}/modifier(id=${dish.id})}"
+          th:object="${form}" method="post" enctype="multipart/form-data" novalidate>
+        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+        </div>
+        <div class="row g-3">
+            <div class="col-xl-8">
+                <section class="adm-card">
+                    <div class="adm-card-body">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label" for="name">Nom du plat</label>
+                                <input class="form-control" th:field="*{name}" maxlength="120" required
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{name}">Erreur</div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="categoryId">Catégorie</label>
+                                <select class="form-select" th:field="*{categoryId}" required
+                                        th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'">
+                                    <option value="">Choisir…</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Catégorie</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{categoryId}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="description">Description</label>
+                                <textarea class="form-control" rows="3" th:field="*{description}" maxlength="1000"
+                                          th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"></textarea>
+                                <div class="invalid-feedback" th:errors="*{description}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="price">Prix</label>
+                                <div class="input-group has-validation">
+                                    <input class="form-control" type="number" step="0.01" min="0.01" max="9999.99" th:field="*{price}" required
+                                           th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                                    <span class="input-group-text">DT</span>
+                                    <div class="invalid-feedback" th:errors="*{price}">Erreur</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="preparationTime">Temps de préparation</label>
+                                <div class="input-group has-validation">
+                                    <input class="form-control" type="number" min="1" max="240" th:field="*{preparationTime}" required
+                                           th:classappend="${#fields.hasErrors('preparationTime')} ? 'is-invalid'">
+                                    <span class="input-group-text">min</span>
+                                    <div class="invalid-feedback" th:errors="*{preparationTime}">Erreur</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" th:field="*{available}">
+                                    <label class="form-check-label" th:for="${#ids.prev('available')}">Disponible à la commande</label>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch" th:field="*{featured}">
+                                    <label class="form-check-label" th:for="${#ids.prev('featured')}">Recommandé par le chef (accueil)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="@{/admin/carte/plats}">Annuler</a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-xl-4">
+                <section class="adm-card">
+                    <div class="adm-card-head"><h2>Photo</h2></div>
+                    <div class="adm-card-body">
+                        <img id="photoPreview" class="adm-photo-preview mb-3" th:src="${form.imageUrl != null} ? @{${form.imageUrl}} : null"
+                             th:classappend="${form.imageUrl == null} ? 'd-none'" alt="Photo du plat">
+                        <input type="hidden" th:field="*{imageUrl}">
+                        <label class="form-label" for="photo" th:text="${form.imageUrl == null} ? 'Ajouter une photo' : 'Remplacer la photo'">Photo</label>
+                        <input class="form-control" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp"
+                               data-max-size="5242880" data-preview="#photoPreview">
+                        <div class="form-text">JPEG, PNG ou WebP, 5 Mo maximum. Format paysage conseillé.</div>
+                    </div>
+                </section>
+
+                <section class="adm-danger-zone mt-3" th:if="${dish != null}">
+                    <h2>Supprimer le plat</h2>
+                    <p class="small text-muted-lt">Impossible s'il a déjà été commandé : rendez-le plutôt indisponible.</p>
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt" form="deleteDish"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </section>
+            </div>
+        </div>
+    </form>
+    <form th:if="${dish != null}" id="deleteDish" th:action="@{/admin/carte/plats/{id}/supprimer(id=${dish.id})}" method="post"
+          th:attr="data-confirm=|Supprimer définitivement « ${dish.name} » de la carte ?|"></form>
+</div>
+</body>
+</html>

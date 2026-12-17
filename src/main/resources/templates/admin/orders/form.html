@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Nouvelle commande', 'commandes', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/commandes}"><i class="fa-solid fa-arrow-left"></i>Commandes en cours</a>
+    <div class="adm-page-head">
+        <div>
+            <h1>Nouvelle commande</h1>
+            <p>Commande prise au téléphone, au comptoir ou en salle. Elle arrive en attente dans la file.</p>
+        </div>
+    </div>
+
+    <form th:action="@{/admin/commandes/nouvelle}" th:object="${form}" method="post" novalidate data-admin-order
+          th:attr="data-delivery-fee=${deliveryFee}">
+        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-xl-8">
+                <section class="adm-card">
+                    <div class="adm-card-body">
+                        <!-- Type -->
+                        <div class="adm-form-section">
+                            <h2>Type de commande</h2>
+                            <div class="row g-2">
+                                <div class="col-sm-4" th:each="t : ${T(com.koulwakel.restaurant.entity.enums.OrderType).values()}">
+                                    <label class="adm-choice">
+                                        <input type="radio" th:field="*{type}" th:value="${t}">
+                                        <span><i class="fa-solid" th:classappend="${@adm.typeIcon(t)}"></i><span th:text="${t.label}">Type</span></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Plats -->
+                        <div class="adm-form-section">
+                            <h2>Plats</h2>
+                            <div class="text-danger small mb-2" th:if="${#fields.hasErrors('items')}" th:errors="*{items}">Erreur</div>
+                            <div class="row g-2 align-items-start adm-line-row" th:each="line, it : *{items}" data-line>
+                                <div class="col-8 col-md-7">
+                                    <label class="visually-hidden" th:for="|items${it.index}.dishId|" th:text="|Plat ${it.count}|">Plat</label>
+                                    <select class="form-select" th:field="*{items[__${it.index}__].dishId}">
+                                        <option value="" th:text="|Plat ${it.count}…|">Plat…</option>
+                                        <option th:each="dish : ${dishes}" th:value="${dish.id}" th:attr="data-price=${dish.price}"
+                                                th:text="|${dish.categoryName} · ${dish.name} · ${@fmt.money(dish.price)}|">Plat</option>
+                                    </select>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <label class="visually-hidden" th:for="|items${it.index}.quantity|">Quantité</label>
+                                    <input class="form-control" type="number" min="1" max="50" th:field="*{items[__${it.index}__].quantity}"
+                                           th:classappend="${#fields.hasErrors('items[__${it.index}__].quantity')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{items[__${it.index}__].quantity}">Erreur</div>
+                                </div>
+                                <div class="col-md-3 d-none d-md-flex align-items-center justify-content-end">
+                                    <span class="adm-money text-muted-lt" data-line-total></span>
+                                </div>
+                            </div>
+                            <p class="small text-muted-lt mt-2 mb-0">Seuls les plats disponibles sont proposés. Laissez vides les lignes inutiles.</p>
+                        </div>
+
+                        <!-- Sur place -->
+                        <div class="adm-form-section" data-type-section="SUR_PLACE">
+                            <h2>Table</h2>
+                            <select class="form-select" th:field="*{tableId}" th:classappend="${#fields.hasErrors('tableId')} ? 'is-invalid'">
+                                <option value="">Choisir une table…</option>
+                                <option th:each="t : ${tables}" th:value="${t.id}"
+                                        th:text="|Table n°${t.number} · ${t.capacity} places · ${t.location} · ${t.statusLabel}|">Table</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{tableId}">Erreur</div>
+                        </div>
+
+                        <!-- Livraison -->
+                        <div class="adm-form-section" data-type-section="LIVRAISON">
+                            <h2>Livraison</h2>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="address">Adresse de livraison</label>
+                                    <input class="form-control" th:field="*{address}" maxlength="255"
+                                           th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{address}">Erreur</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="contactPhone">Téléphone sur place</label>
+                                    <input class="form-control" type="tel" th:field="*{contactPhone}"
+                                           th:classappend="${#fields.hasErrors('contactPhone')} ? 'is-invalid'">
+                                    <div class="form-text">Vide = téléphone du client.</div>
+                                    <div class="invalid-feedback" th:errors="*{contactPhone}">Erreur</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="instructions">Instructions</label>
+                                    <input class="form-control" th:field="*{instructions}" maxlength="500" placeholder="Étage, code, repère…">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="adm-form-section">
+                            <h2>Remarques</h2>
+                            <textarea class="form-control" rows="2" th:field="*{notes}" maxlength="500"
+                                      placeholder="Allergie, cuisson, heure de retrait…"
+                                      th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid'"></textarea>
+                            <div class="invalid-feedback" th:errors="*{notes}">Erreur</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-xl-4">
+                <section class="adm-card">
+                    <div class="adm-card-head"><h2>Client</h2></div>
+                    <div class="adm-card-body">
+                        <label class="form-label" for="customerId">Client du fichier</label>
+                        <select class="form-select" th:field="*{customerId}">
+                            <option value="">Nouveau client…</option>
+                            <option th:each="c : ${customers}" th:value="${c.id}" th:text="|${c.lastName} ${c.firstName} · ${c.phone}|">Client</option>
+                        </select>
+
+                        <div class="row g-2 mt-1" data-new-customer>
+                            <div class="col-6">
+                                <label class="form-label" for="firstName">Prénom</label>
+                                <input class="form-control" th:field="*{firstName}" maxlength="60"
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="lastName">Nom</label>
+                                <input class="form-control" th:field="*{lastName}" maxlength="60"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="phone">Téléphone</label>
+                                <input class="form-control" type="tel" th:field="*{phone}"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="email">Email <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                <input class="form-control" type="email" th:field="*{email}"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                                <div class="form-text">Un client déjà connu (même email ou même téléphone) est retrouvé automatiquement.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="adm-card">
+                    <div class="adm-card-body">
+                        <div class="d-flex justify-content-between small text-muted-lt mb-1 d-none" data-fee-row>
+                            <span>Frais de livraison</span><span th:text="${@fmt.money(deliveryFee)}">0 DT</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-baseline mb-3">
+                            <span class="fw-semibold">Total estimé</span>
+                            <span class="adm-kpi-value" data-order-total>—</span>
+                        </div>
+                        <p class="small text-muted-lt">Paiement sur place, ou à la livraison pour une commande livrée.</p>
+                        <button type="submit" class="btn btn-lt-primary w-100"><i class="fa-solid fa-check me-2"></i>Enregistrer la commande</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

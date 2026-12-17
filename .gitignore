@@ -1,0 +1,22 @@
+target/
+uploads/
+!.mvn/wrapper/maven-wrapper.properties
+
+### IDE ###
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.factorypath
+nbproject/
+
+### OS ###
+.DS_Store
+Thumbs.db
+desktop.ini
+
+### Secrets locaux ###
+.env
+application-local.properties

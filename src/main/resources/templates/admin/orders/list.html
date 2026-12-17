@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Commandes', 'commandes', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Commandes</h1>
+            <p th:if="${view == 'en-cours'}">File de préparation, de la plus ancienne à la plus récente.</p>
+            <p th:unless="${view == 'en-cours'}">Toutes les commandes, avec recherche et filtres.</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/commandes/nouvelle}"><i class="fa-solid fa-plus me-2"></i>Nouvelle commande</a>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <nav class="adm-tabs" aria-label="Vues des commandes">
+            <a th:href="@{/admin/commandes}" th:classappend="${view == 'en-cours'} ? 'active'"
+               th:attr="aria-current=${view == 'en-cours'} ? 'page' : null">En cours<span class="adm-tab-count" th:text="${adminNav.activeOrders}">0</span></a>
+            <a th:href="@{/admin/commandes/historique}" th:classappend="${view == 'historique'} ? 'active'"
+               th:attr="aria-current=${view == 'historique'} ? 'page' : null">Historique</a>
+        </nav>
+        <p class="adm-refresh mb-3" th:if="${view == 'en-cours'}"><span class="adm-refresh-dot"></span>Mise à jour automatique</p>
+    </div>
+
+    <!-- ===================================================== File des commandes en cours -->
+    <th:block th:if="${view == 'en-cours'}">
+        <div th:attr="data-orders-poll=@{/admin/commandes/etat}, data-signature=${signature}">
+            <div class="adm-queue" th:unless="${#lists.isEmpty(orders)}">
+                <article class="adm-order" th:each="o : ${orders}" th:classappend="'is-' + ${o.status}">
+                    <div class="adm-order-head">
+                        <div>
+                            <a th:href="@{/admin/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a>
+                            <span class="adm-sub">
+                                <i class="fa-solid me-1" th:classappend="${@adm.typeIcon(o.type)}"></i><span th:text="${o.typeLabel}">Type</span>
+                                <th:block th:if="${o.tableNumber != null}"> · table n°<span th:text="${o.tableNumber}">1</span></th:block>
+                            </span>
+                        </div>
+                        <div class="text-end">
+                            <span class="lt-status" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">État</span>
+                            <span class="adm-age d-block mt-1" th:attr="data-since=${o.orderDate}" data-late-after="30"
+                                  th:text="${#temporals.format(o.orderDate, 'HH:mm')}">12:00</span>
+                        </div>
+                    </div>
+                    <div class="adm-order-body">
+                        <div class="d-flex justify-content-between gap-2">
+                            <span th:text="${o.customerName}">Client</span>
+                            <strong class="adm-money" th:text="${@fmt.money(o.totalAmount)}">0 DT</strong>
+                        </div>
+                        <ul class="adm-order-items">
+                            <li th:each="item : ${o.items}"><strong th:text="${item.quantity} + '×'">1×</strong><span th:text="${item.dishName}">Plat</span></li>
+                        </ul>
+                        <p class="small text-muted-lt mt-2 mb-0" th:if="${o.notes != null}">
+                            <i class="fa-regular fa-note-sticky me-1"></i><span th:text="${o.notes}">Note</span>
+                        </p>
+                        <p class="small mt-2 mb-0" th:if="${o.delivery != null}">
+                            <i class="fa-solid fa-motorcycle me-1 text-muted-lt"></i>
+                            <span th:if="${o.delivery.deliveryPersonName != null}" th:text="${o.delivery.deliveryPersonName}">Livreur</span>
+                            <a th:unless="${o.delivery.deliveryPersonName != null}" class="text-danger"
+                               th:href="@{/admin/commandes/{id}(id=${o.id})}">Livreur à affecter</a>
+                        </p>
+                    </div>
+                    <div class="adm-order-foot">
+                        <form th:each="next : ${@adm.forwardStatuses(o.nextStatuses)}"
+                              th:action="@{/admin/commandes/{id}/statut(id=${o.id})}" method="post">
+                            <input type="hidden" name="status" th:value="${next}">
+                            <input type="hidden" name="back" th:value="${currentUrl}">
+                            <button type="submit" class="btn btn-lt-primary btn-adm">
+                                <i class="fa-solid me-1" th:classappend="${@adm.orderIcon(next)}"></i><span th:text="${@adm.orderAction(next, o.type)}">Action</span>
+                            </button>
+                        </form>
+                        <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/commandes/{id}(id=${o.id})}">Détails</a>
+                    </div>
+                </article>
+            </div>
+            <div class="adm-card" th:if="${#lists.isEmpty(orders)}">
+                <div class="lt-empty py-5">
+                    <i class="fa-solid fa-mug-hot"></i>Aucune commande en cours.
+                    <div class="mt-3"><a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/commandes/historique}">Voir l'historique</a></div>
+                </div>
+            </div>
+        </div>
+    </th:block>
+
+    <!-- ===================================================== Historique -->
+    <th:block th:if="${view == 'historique'}">
+        <form class="adm-filters" th:action="@{/admin/commandes/historique}" method="get" role="search">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4 col-xl-3">
+                    <label class="form-label" for="q">Recherche</label>
+                    <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="N°, client ou téléphone">
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="statut">État</label>
+                    <select class="form-select" id="statut" name="statut" data-submit-on-change>
+                        <option value="">Tous</option>
+                        <option th:each="s : ${T(com.koulwakel.restaurant.entity.enums.OrderStatus).values()}"
+                                th:value="${s}" th:text="${s.label}" th:selected="${s == statut}">État</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="type">Type</label>
+                    <select class="form-select" id="type" name="type" data-submit-on-change>
+                        <option value="">Tous</option>
+                        <option th:each="t : ${T(com.koulwakel.restaurant.entity.enums.OrderType).values()}"
+                                th:value="${t}" th:text="${t.label}" th:selected="${t == type}">Type</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="du">Du</label>
+                    <input class="form-control" type="date" id="du" name="du" th:value="${du}">
+                </div>
+                <div class="col-6 col-md-4 col-xl-2">
+                    <label class="form-label" for="au">Au</label>
+                    <input class="form-control" type="date" id="au" name="au" th:value="${au}">
+                </div>
+                <div class="col-md-4 col-xl-1 d-flex gap-2">
+                    <button type="submit" class="btn btn-lt-primary btn-sm-lt flex-grow-1" aria-label="Filtrer"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/commandes/historique}" aria-label="Effacer les filtres" title="Effacer les filtres"><i class="fa-solid fa-xmark"></i></a>
+                </div>
+            </div>
+        </form>
+
+        <section class="adm-card">
+            <div class="adm-card-head">
+                <h2 th:text="${page.totalElements} + (${page.totalElements} > 1 ? ' commandes' : ' commande')">0 commande</h2>
+                <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+            </div>
+            <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+                <table class="table lt-table">
+                    <thead><tr><th>Commande</th><th>Date</th><th>Client</th><th>Type</th><th class="text-end">Total</th><th>État</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${page.content}">
+                        <td class="lt-nowrap"><a th:href="@{/admin/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a></td>
+                        <td class="lt-nowrap" th:text="${#temporals.format(o.orderDate, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                        <td>
+                            <a th:href="@{/admin/clients/{id}(id=${o.customerId})}" th:text="${o.customerName}">Client</a>
+                            <span class="adm-sub" th:text="${o.customerPhone}">Téléphone</span>
+                        </td>
+                        <td class="lt-nowrap"><i class="fa-solid me-1 text-muted-lt" th:classappend="${@adm.typeIcon(o.type)}"></i><span th:text="${o.typeLabel}">Type</span></td>
+                        <td class="adm-num" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                        <td><span class="lt-status" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">État</span></td>
+                        <td class="text-end"><a class="btn btn-lt-outline btn-adm" th:href="@{/admin/commandes/{id}(id=${o.id})}">Ouvrir</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}">
+                <i class="fa-solid fa-magnifying-glass"></i>Aucune commande ne correspond à ces critères.
+            </div>
+        </section>
+        <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+    </th:block>
+</div>
+</body>
+</html>

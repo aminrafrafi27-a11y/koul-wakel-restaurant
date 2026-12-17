@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Accueil')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main th:with="info=${@restaurantProperties}">
+
+    <!-- Hero -->
+    <section class="lt-hero" th:style="'background-image: url(' + @{/images/site/hero.jpg} + ')'">
+        <div class="container">
+            <div class="lt-fade-in">
+                <p class="lt-eyebrow mb-3" sec:authorize="isAuthenticated()"
+                   th:text="|Bonjour ${#strings.substringBefore(#authentication.principal.fullName + ' ', ' ')}|">Bonjour</p>
+                <p class="lt-eyebrow mb-3" sec:authorize="!isAuthenticated()">Bienvenue</p>
+                <h1 class="mb-4">Cuisine maison, <em>à partager.</em></h1>
+                <p class="lt-hero-lead mb-4">
+                    Entrées, grillades, pâtes, pizzas, burgers et desserts préparés à la commande.
+                    Sur place, à emporter ou livrés chez vous.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a class="btn btn-lt-gold btn-lg px-4" th:href="@{/menu}">
+                        <i class="fa-solid fa-book-open me-2"></i>Voir le menu
+                    </a>
+                    <a class="btn btn-lt-ghost-light btn-lg px-4" th:href="@{/reservation}">
+                        <i class="fa-regular fa-calendar-check me-2"></i>Réserver une table
+                    </a>
+                </div>
+                <div class="lt-hero-facts">
+                    <span><i class="fa-regular fa-clock"></i>Ouvert 7 jours sur 7 dès 11h00</span>
+                    <span><i class="fa-solid fa-location-dot"></i><span th:text="${info.fullAddress}">Adresse</span></span>
+                    <span><i class="fa-solid fa-motorcycle"></i>Livraison en <span th:text="${info.deliveryTime}">45 min</span></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Présentation -->
+    <section class="lt-section">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6">
+                    <img class="lt-photo" th:src="@{/images/site/interieur.jpg}" th:alt="|La salle du restaurant ${info.name}|" loading="lazy">
+                </div>
+                <div class="col-lg-6">
+                    <p class="lt-eyebrow">Le restaurant</p>
+                    <h2 class="display-6 mb-3">Bienvenue chez <span class="text-nowrap" th:text="${info.name}">KOUL &amp; WAKEL</span></h2>
+                    <div class="lt-divider-gold"></div>
+                    <p class="text-muted-lt">
+                        Salades, grillades, poissons, pâtes, pizzas et burgers : tout est préparé dans notre cuisine
+                        au moment de la commande, avec des produits achetés chaque matin.
+                    </p>
+                    <p class="text-muted-lt mb-4">
+                        On vous reçoit midi et soir, en salle ou en terrasse. Vous pouvez aussi commander en ligne
+                        et passer récupérer votre repas, ou vous le faire livrer.
+                    </p>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-md-4">
+                            <div class="lt-kpi">
+                                <div class="lt-kpi-value" th:text="${figures.availableDishes}">27</div>
+                                <div class="lt-kpi-label">plats à la carte</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <div class="lt-kpi">
+                                <div class="lt-kpi-value" th:text="${figures.seats}">60</div>
+                                <div class="lt-kpi-label">couverts</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="lt-kpi">
+                                <div class="lt-kpi-value" th:text="${figures.servedOrders}">240</div>
+                                <div class="lt-kpi-label">commandes servies</div>
+                            </div>
+                        </div>
+                    </div>
+                    <a class="btn btn-lt-outline" th:href="@{/a-propos}">En savoir plus<i class="fa-solid fa-arrow-right ms-2"></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Catégories -->
+    <section class="lt-section lt-section-cream">
+        <div class="container">
+            <div class="lt-section-head">
+                <span class="lt-ornament lt-eyebrow">Notre carte</span>
+                <h2 class="mt-2">Choisissez une catégorie</h2>
+            </div>
+            <div class="row g-3 g-lg-4" th:unless="${#lists.isEmpty(categories)}">
+                <div class="col-6 col-md-4 col-xl-2" th:each="c : ${categories}">
+                    <a class="lt-category-tile" th:href="@{/menu(categorie=${c.id})}">
+                        <img th:if="${c.imageUrl != null}" th:src="@{${c.imageUrl}}" th:alt="${c.name}" loading="lazy">
+                        <span class="lt-category-tile-body">
+                            <strong th:text="${c.name}">Catégorie</strong>
+                            <span th:text="${c.dishCount} + (${c.dishCount} > 1 ? ' plats' : ' plat')">4 plats</span>
+                        </span>
+                    </a>
+                </div>
+            </div>
+            <div class="lt-empty" th:if="${#lists.isEmpty(categories)}">
+                <i class="fa-solid fa-utensils"></i>La carte n'est pas encore en ligne.
+            </div>
+        </div>
+    </section>
+
+    <!-- Spécialités -->
+    <section class="lt-section">
+        <div class="container">
+            <div class="lt-section-head">
+                <span class="lt-ornament lt-eyebrow">Nos spécialités</span>
+                <h2 class="mt-2">La sélection du chef</h2>
+            </div>
+            <div class="row g-4" th:unless="${#lists.isEmpty(specialties)}">
+                <div class="col-sm-6 col-lg-4" th:each="dish : ${specialties}">
+                    <article th:replace="~{fragments/layout :: dishCard(${dish})}"></article>
+                </div>
+            </div>
+            <div class="lt-empty" th:if="${#lists.isEmpty(specialties)}">
+                <i class="fa-solid fa-star"></i>Aucune spécialité pour le moment.
+            </div>
+            <div class="text-center mt-5">
+                <a class="btn btn-lt-primary btn-lg px-4" th:href="@{/menu}">Voir toute la carte<i class="fa-solid fa-arrow-right ms-2"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Plats populaires -->
+    <section class="lt-section lt-section-cream">
+        <div class="container">
+            <div class="lt-section-head">
+                <span class="lt-ornament lt-eyebrow">Plats populaires</span>
+                <h2 class="mt-2">Les plus commandés</h2>
+                <p th:text="|Sur les ${popularDays} derniers jours.|">Sur les 30 derniers jours.</p>
+            </div>
+            <div class="row g-4" th:unless="${#lists.isEmpty(popular)}">
+                <div class="col-sm-6 col-lg-3" th:each="p : ${popular}">
+                    <div class="h-100 d-flex flex-column">
+                        <span class="lt-sold-badge align-self-start" th:if="${p.quantitySold > 0}">
+                            <i class="fa-solid fa-fire"></i><span th:text="|${p.quantitySold} ${p.quantitySold > 1 ? 'vendus' : 'vendu'} en ${popularDays} jours|">0</span>
+                        </span>
+                        <span class="lt-sold-badge align-self-start" th:if="${p.quantitySold == 0}">
+                            <i class="fa-solid fa-star"></i>Le chef recommande
+                        </span>
+                        <article th:replace="~{fragments/layout :: dishCard(${p.dish})}"></article>
+                    </div>
+                </div>
+            </div>
+            <div class="lt-empty" th:if="${#lists.isEmpty(popular)}">
+                <i class="fa-solid fa-fire"></i>Aucune commande sur cette période.
+            </div>
+        </div>
+    </section>
+
+    <!-- Horaires et coordonnées -->
+    <section class="lt-section lt-anchor" id="infos">
+        <div class="container">
+            <div class="row g-5 align-items-stretch">
+                <div class="col-lg-5">
+                    <p class="lt-eyebrow">Horaires &amp; accès</p>
+                    <h2 class="mb-3">Nous trouver</h2>
+                    <div class="lt-divider-gold"></div>
+                    <ul class="lt-hours-list mb-4">
+                        <li th:each="h : ${info.openingHours}">
+                            <span th:text="${h.days}">Jours</span><strong th:text="${h.hours}">Heures</strong>
+                        </li>
+                    </ul>
+                    <div class="lt-contact-line">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <div><strong class="d-block">Adresse</strong><span th:text="${info.fullAddress}">Adresse</span></div>
+                    </div>
+                    <div class="lt-contact-line">
+                        <i class="fa-solid fa-phone"></i>
+                        <div><strong class="d-block">Téléphone</strong><a th:href="'tel:' + ${info.phoneLink}" th:text="${info.phone}">Tél.</a></div>
+                    </div>
+                    <div class="lt-contact-line">
+                        <i class="fa-regular fa-envelope"></i>
+                        <div><strong class="d-block">Email</strong><a th:href="'mailto:' + ${info.email}" th:text="${info.email}">Email</a></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a class="btn btn-lt-primary" th:href="@{/reservation}"><i class="fa-regular fa-calendar-check me-2"></i>Réserver une table</a>
+                        <a class="btn btn-lt-outline" th:href="@{/contact}">Nous écrire</a>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <img class="lt-photo" th:src="@{/images/site/salle.jpg}" th:alt="|Tables dressées dans la salle de ${info.name}|" loading="lazy">
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

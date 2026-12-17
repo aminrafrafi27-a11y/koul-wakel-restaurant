@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Statistiques', 'statistiques', ~{::#page})}">
+<body>
+<div id="page" th:with="s=${summary}">
+    <div class="adm-page-head">
+        <div>
+            <h1>Statistiques</h1>
+            <p th:text="|Du ${#temporals.format(range.from, 'dd/MM/yyyy')} au ${#temporals.format(range.to, 'dd/MM/yyyy')} · ${@adm.plural(range.days(), 'jour', 'jours')}. Seules les commandes livrées ou servies comptent dans le chiffre d'affaires.|">Période</p>
+        </div>
+    </div>
+
+    <div class="alert alert-warning lt-alert" th:if="${error}" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:text="${error}">Erreur</span>
+    </div>
+
+    <nav class="adm-tabs" aria-label="Périodes prédéfinies">
+        <a th:href="@{/admin/statistiques(du=${today.minusDays(6)}, au=${today})}"
+           th:classappend="${range.from == today.minusDays(6) and range.to == today} ? 'active'">7 jours</a>
+        <a th:href="@{/admin/statistiques}"
+           th:classappend="${range.from == today.minusDays(29) and range.to == today} ? 'active'">30 jours</a>
+        <a th:href="@{/admin/statistiques(du=${today.withDayOfMonth(1)}, au=${today})}"
+           th:classappend="${range.from == today.withDayOfMonth(1) and range.to == today and today.dayOfMonth != 30} ? 'active'">Ce mois-ci</a>
+        <a th:href="@{/admin/statistiques(du=${today.minusDays(89)}, au=${today})}"
+           th:classappend="${range.from == today.minusDays(89) and range.to == today} ? 'active'">3 mois</a>
+        <a th:href="@{/admin/statistiques(du=${today.withDayOfYear(1)}, au=${today})}"
+           th:classappend="${range.from == today.withDayOfYear(1) and range.to == today} ? 'active'">Cette année</a>
+        <a th:href="@{/admin/statistiques(du=${today.minusYears(1).plusDays(1)}, au=${today})}"
+           th:classappend="${range.from == today.minusYears(1).plusDays(1) and range.to == today} ? 'active'">12 mois</a>
+    </nav>
+
+    <form class="adm-filters" th:action="@{/admin/statistiques}" method="get">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label" for="du">Du</label>
+                <input class="form-control" type="date" id="du" name="du" th:value="${range.from}" th:max="${today}" required>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label" for="au">Au</label>
+                <input class="form-control" type="date" id="au" name="au" th:value="${range.to}" required>
+            </div>
+            <div class="col-md-3 col-xl-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt w-100">Afficher</button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Indicateurs de la période -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Chiffre d'affaires</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(s.revenue)}">0 DT</div>
+                    <div class="adm-kpi-hint" th:if="${s.revenueGrowthPercent != null}">
+                        <span th:class="${s.revenueGrowthPercent >= 0} ? 'adm-trend-up' : 'adm-trend-down'"
+                              th:text="${(s.revenueGrowthPercent >= 0 ? '+' : '') + #numbers.formatDecimal(s.revenueGrowthPercent, 1, 1, 'COMMA')} + ' %'">+0 %</span>
+                        vs période précédente
+                    </div>
+                    <div class="adm-kpi-hint" th:if="${s.revenueGrowthPercent == null}">Rien sur la période précédente</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Commandes servies</div>
+                    <div class="adm-kpi-value" th:text="${s.deliveredOrders}">0</div>
+                    <div class="adm-kpi-hint" th:text="|sur ${@adm.plural(s.totalOrders, 'commande reçue', 'commandes reçues')}|">sur 0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Panier moyen</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(s.averageBasket)}">0 DT</div>
+                    <div class="adm-kpi-hint">par commande servie</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Annulations</div>
+                    <div class="adm-kpi-value" th:text="${s.cancelledOrders}">0</div>
+                    <div class="adm-kpi-hint" th:text="|${@adm.percent(s.cancelledOrders, s.totalOrders)} % des commandes|">0 %</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Réservations</div>
+                    <div class="adm-kpi-value" th:text="${s.reservations}">0</div>
+                    <div class="adm-kpi-hint">hors annulées</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xxl-2">
+            <div class="adm-kpi">
+                <div>
+                    <div class="adm-kpi-label">Nouveaux clients</div>
+                    <div class="adm-kpi-value" th:text="${s.newCustomers}">0</div>
+                    <div class="adm-kpi-hint">fiches créées</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Évolution du chiffre d'affaires -->
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${daily} ? 'Ventes par jour' : 'Ventes par mois'">Ventes</h2>
+            <span class="small">Survolez pour le nombre de commandes</span>
+        </div>
+        <div class="adm-card-body">
+            <div class="adm-chart is-tall">
+                <canvas th:attr="data-chart=${salesChart}" role="img"
+                        th:aria-label="${daily} ? 'Montant des ventes de chaque jour de la période' : 'Montant des ventes de chaque mois de la période'"></canvas>
+            </div>
+            <details class="mt-3">
+                <summary class="small fw-semibold">Voir les chiffres</summary>
+                <div class="table-responsive mt-2">
+                    <table class="table lt-table">
+                        <thead><tr><th th:text="${daily} ? 'Jour' : 'Mois'">Jour</th><th class="text-end">Commandes</th><th class="text-end">Chiffre d'affaires</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${sales}" th:if="${p.orderCount > 0}">
+                            <td th:text="${p.label}">Jour</td>
+                            <td class="adm-num" th:text="${p.orderCount}">0</td>
+                            <td class="adm-num" th:text="${@fmt.money(p.revenue)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Commandes par heure</h2><span class="small">Heure de la commande</span></div>
+                <div class="adm-card-body">
+                    <div class="adm-chart">
+                        <canvas th:attr="data-chart=${hourlyChart}" role="img" aria-label="Nombre de commandes reçues à chaque heure de la journée"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Ventes par type</h2></div>
+                <div class="adm-card-body">
+                    <th:block th:unless="${#lists.isEmpty(byType)}">
+                        <div class="adm-chart is-small">
+                            <canvas th:attr="data-chart=${typeChart}" role="img" aria-label="Répartition du chiffre d'affaires entre sur place, à emporter et livraison"></canvas>
+                        </div>
+                        <ul class="adm-legend mt-3">
+                            <li th:each="t : ${byType}">
+                                <span class="adm-swatch" th:style="|background:${@adm.typeColor(t.type)}|"></span>
+                                <span class="flex-grow-1">
+                                    <span th:text="${t.label}">Type</span>
+                                    <span class="adm-sub" th:text="${@adm.plural(t.orderCount, 'commande', 'commandes')}">0</span>
+                                </span>
+                                <span class="text-end">
+                                    <strong class="d-block adm-money" th:text="${@fmt.money(t.revenue)}">0 DT</strong>
+                                    <span class="small text-muted-lt" th:text="${#numbers.formatDecimal(t.sharePercent, 1, 1, 'COMMA')} + ' %'">0 %</span>
+                                </span>
+                            </li>
+                        </ul>
+                    </th:block>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(byType)}"><i class="fa-solid fa-chart-pie"></i>Aucune vente sur la période.</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+        <div class="col-xxl-7">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Chiffre d'affaires par catégorie</h2></div>
+                <div class="adm-card-body">
+                    <div class="adm-chart" th:unless="${#lists.isEmpty(categories)}">
+                        <canvas th:attr="data-chart=${categoryChart}" role="img" aria-label="Chiffre d'affaires de chaque catégorie de la carte"></canvas>
+                    </div>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(categories)}"><i class="fa-solid fa-layer-group"></i>Aucune vente sur la période.</div>
+                </div>
+            </section>
+        </div>
+        <div class="col-xxl-5">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Détail par catégorie</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(categories)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Catégorie</th><th class="text-end">Plats vendus</th><th class="text-end">Montant</th><th class="text-end">Part</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${categories}">
+                            <td th:text="${c.name}">Catégorie</td>
+                            <td class="adm-num" th:text="${c.quantitySold}">0</td>
+                            <td class="adm-num" th:text="${@fmt.money(c.revenue)}">0 DT</td>
+                            <td class="adm-num" th:text="${#numbers.formatDecimal(c.sharePercent, 1, 1, 'COMMA')} + ' %'">0 %</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(categories)}"><i class="fa-solid fa-layer-group"></i>Rien à afficher.</div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+        <div class="col-xxl-7">
+            <section class="adm-card h-100" th:with="maxQty=${#lists.isEmpty(topDishes) ? 0 : topDishes[0].quantitySold}">
+                <div class="adm-card-head"><h2>Plats les plus vendus</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(topDishes)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>#</th><th>Plat</th><th class="text-end">Portions</th><th class="text-end">Montant</th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${topDishes}">
+                            <td class="fw-semibold" th:text="${t.rank}">1</td>
+                            <td class="min-w-0">
+                                <span th:text="${t.name}">Plat</span>
+                                <span class="adm-sub" th:text="${t.categoryName}">Catégorie</span>
+                                <div class="adm-bar mt-1"><span th:style="|width:${@adm.percent(t.quantitySold, maxQty)}%|"></span></div>
+                            </td>
+                            <td class="adm-num" th:text="${t.quantitySold}">0</td>
+                            <td class="adm-num" th:text="${@fmt.money(t.revenue)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(topDishes)}"><i class="fa-solid fa-utensils"></i>Aucun plat vendu sur la période.</div>
+            </section>
+        </div>
+        <div class="col-xxl-5">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Commandes par état</h2><span class="small">reçues sur la période</span></div>
+                <ul class="adm-legend px-4 py-2" th:unless="${#lists.isEmpty(statuses)}">
+                    <li th:each="st : ${statuses}">
+                        <span class="lt-status" th:classappend="'lt-status-' + ${st.status}" th:text="${st.label}">État</span>
+                        <span class="flex-grow-1"></span>
+                        <strong th:text="${st.count}">0</strong>
+                    </li>
+                </ul>
+                <div class="lt-empty" th:if="${#lists.isEmpty(statuses)}"><i class="fa-solid fa-receipt"></i>Aucune commande sur la période.</div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+        <div class="col-xxl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Meilleurs clients</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(topCustomers)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>#</th><th>Client</th><th class="text-end">Commandes</th><th class="text-end">Total</th><th class="text-end">Panier moyen</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${topCustomers}">
+                            <td class="fw-semibold" th:text="${c.rank}">1</td>
+                            <td><a th:href="@{/admin/clients/{id}(id=${c.customerId})}" th:text="${c.fullName}">Client</a></td>
+                            <td class="adm-num" th:text="${c.orderCount}">0</td>
+                            <td class="adm-num fw-semibold" th:text="${@fmt.money(c.totalSpent)}">0 DT</td>
+                            <td class="adm-num" th:text="${@fmt.money(c.averageBasket)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(topCustomers)}"><i class="fa-solid fa-users"></i>Aucun client sur la période.</div>
+            </section>
+        </div>
+        <div class="col-xxl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Livreurs</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(couriers)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Livreur</th><th class="text-end">Courses</th><th class="text-end">Livrées</th><th class="text-end">Échecs</th><th class="text-end">Réussite</th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${couriers}">
+                            <td><a th:href="@{/admin/livreurs/{id}(id=${c.deliveryPersonId})}" th:text="${c.fullName}">Livreur</a></td>
+                            <td class="adm-num" th:text="${c.deliveries}">0</td>
+                            <td class="adm-num" th:text="${c.delivered}">0</td>
+                            <td class="adm-num" th:text="${c.failed}">0</td>
+                            <td class="adm-num fw-semibold"
+                                th:text="${c.successRatePercent != null} ? ${#numbers.formatDecimal(c.successRatePercent, 1, 0, 'COMMA')} + ' %' : '—'">0 %</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(couriers)}"><i class="fa-solid fa-motorcycle"></i>Aucune livraison sur la période.</div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-0">
+        <div class="col-xxl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Ingrédients les plus consommés</h2><span class="small">sorties de stock</span></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(consumption)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Ingrédient</th><th class="text-end">Quantité</th><th class="text-end">Coût</th></tr></thead>
+                        <tbody>
+                        <tr th:each="i : ${consumption}">
+                            <td><a th:href="@{/admin/stock/mouvements(ingredient=${i.ingredientId}, type='SORTIE', du=${range.from}, au=${range.to})}" th:text="${i.name}">Ingrédient</a></td>
+                            <td class="adm-num" th:text="|${@adm.qty(i.quantity)} ${i.unit}|">0 kg</td>
+                            <td class="adm-num" th:text="${@fmt.money(i.cost)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(consumption)}"><i class="fa-solid fa-boxes-stacked"></i>Aucune sortie de stock sur la période.</div>
+            </section>
+        </div>
+        <div class="col-xxl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head"><h2>Chiffre d'affaires par année</h2><span class="small">toutes périodes</span></div>
+                <div class="adm-card-body">
+                    <div class="adm-chart is-small">
+                        <canvas th:attr="data-chart=${yearlyChart}" role="img" aria-label="Chiffre d'affaires de chaque année"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

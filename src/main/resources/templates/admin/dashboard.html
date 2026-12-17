@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Tableau de bord', 'tableau', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="|Bonjour ${#strings.substringBefore(#authentication.principal.fullName + ' ', ' ')}|">Bonjour</h1>
+            <p><span th:text="${#strings.capitalize(@fmt.longDate(#temporals.createToday()))}">Date</span>
+                · mis à jour à <span th:text="${#temporals.format(d.generatedAt, 'HH:mm')}">12:00</span></p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/reservations/nouvelle}">
+                <i class="fa-regular fa-calendar-plus me-2"></i>Nouvelle réservation</a>
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/commandes/nouvelle}">
+                <i class="fa-solid fa-plus me-2"></i>Nouvelle commande</a>
+        </div>
+    </div>
+
+    <!-- Indicateurs -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="adm-kpi">
+                <span class="adm-kpi-icon"><i class="fa-solid fa-coins"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Chiffre d'affaires du jour</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(d.todayRevenue)}">0 DT</div>
+                    <div class="adm-kpi-hint" th:text="${d.todayOrders} + (${d.todayOrders} > 1 ? ' commandes reçues' : ' commande reçue')">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="adm-kpi">
+                <span class="adm-kpi-icon is-gold"><i class="fa-solid fa-calendar"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Chiffre d'affaires du mois</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(d.monthRevenue)}">0 DT</div>
+                    <div class="adm-kpi-hint" th:if="${d.monthGrowthPercent != null}">
+                        <span th:class="${d.monthGrowthPercent >= 0} ? 'adm-trend-up' : 'adm-trend-down'">
+                            <i th:class="${d.monthGrowthPercent >= 0} ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down'"></i>
+                            <span th:text="${(d.monthGrowthPercent >= 0 ? '+' : '') + #numbers.formatDecimal(d.monthGrowthPercent, 1, 1, 'COMMA')} + ' %'">+0 %</span>
+                        </span> vs mois dernier
+                    </div>
+                    <div class="adm-kpi-hint" th:if="${d.monthGrowthPercent == null}">Pas de comparaison possible</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="adm-kpi" th:href="@{/admin/commandes}">
+                <span class="adm-kpi-icon"><i class="fa-solid fa-fire-burner"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Commandes en cours</div>
+                    <div class="adm-kpi-value" th:text="${d.activeOrders}">0</div>
+                    <div class="adm-kpi-hint" th:text="${d.pendingOrders} + ' en attente de confirmation'">0</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="adm-kpi" th:href="@{/admin/reservations}">
+                <span class="adm-kpi-icon is-gold"><i class="fa-regular fa-calendar-check"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Réservations aujourd'hui</div>
+                    <div class="adm-kpi-value" th:text="${d.todayReservations}">0</div>
+                    <div class="adm-kpi-hint">en attente ou confirmées</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="adm-kpi">
+                <span class="adm-kpi-icon"><i class="fa-solid fa-basket-shopping"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Panier moyen du mois</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(d.monthAverageBasket)}">0 DT</div>
+                    <div class="adm-kpi-hint" th:text="${d.monthDeliveredOrders} + ' commandes servies ou livrées'">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="adm-kpi" th:href="@{/admin/clients}">
+                <span class="adm-kpi-icon is-gold"><i class="fa-solid fa-users"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Clients</div>
+                    <div class="adm-kpi-value" th:text="${d.totalCustomers}">0</div>
+                    <div class="adm-kpi-hint">dans le fichier clients</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="adm-kpi" th:href="@{/admin/stock(alerte=true)}">
+                <span class="adm-kpi-icon" th:classappend="${d.lowStockCount > 0} ? 'is-alert'"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Ingrédients à commander</div>
+                    <div class="adm-kpi-value" th:text="${d.lowStockCount}">0</div>
+                    <div class="adm-kpi-hint">au seuil minimal ou en dessous</div>
+                </div>
+            </a>
+        </div>
+        <div class="col-6 col-xl-3">
+            <a class="adm-kpi" th:href="@{/admin/stock}">
+                <span class="adm-kpi-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
+                <div>
+                    <div class="adm-kpi-label">Valeur du stock</div>
+                    <div class="adm-kpi-value" th:text="${@fmt.money(d.stockValue)}">0 DT</div>
+                    <div class="adm-kpi-hint">au prix d'achat</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Ventes -->
+    <div class="row g-3 mb-3">
+        <div class="col-xl-8">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Chiffre d'affaires, 30 derniers jours</h2>
+                    <a sec:authorize="hasRole('ADMIN')" class="small" th:href="@{/admin/statistiques}">Statistiques détaillées</a>
+                </div>
+                <div class="adm-card-body">
+                    <div class="adm-chart">
+                        <canvas th:attr="data-chart=${dailyChart}" role="img"
+                                aria-label="Courbe du chiffre d'affaires par jour sur les 30 derniers jours"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-4">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Plats les plus vendus</h2>
+                    <span class="small">30 jours</span>
+                </div>
+                <div class="adm-card-body pt-2" th:with="best=${d.topDishes.isEmpty() ? 0 : d.topDishes[0].quantitySold}">
+                    <ol class="list-unstyled mb-0" th:unless="${#lists.isEmpty(d.topDishes)}">
+                        <li class="d-flex align-items-center gap-3 py-2" th:each="t : ${d.topDishes}">
+                            <img th:if="${t.imageUrl != null}" class="adm-thumb" th:src="@{${t.imageUrl}}" alt="" loading="lazy">
+                            <span th:unless="${t.imageUrl != null}" class="adm-thumb adm-thumb-empty"><i class="fa-solid fa-bowl-food"></i></span>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <strong class="text-truncate" th:text="${t.name}">Plat</strong>
+                                    <span class="text-nowrap small" th:text="${t.quantitySold} + ' vendus'">0</span>
+                                </div>
+                                <div class="adm-bar mt-1" role="presentation">
+                                    <span th:style="'width:' + ${@adm.percent(t.quantitySold, best)} + '%'"></span>
+                                </div>
+                                <span class="adm-sub" th:text="${@fmt.money(t.revenue)}">0 DT</span>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(d.topDishes)}">
+                        <i class="fa-solid fa-bowl-food"></i>Aucune vente sur la période.
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-xl-8">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Chiffre d'affaires par mois</h2>
+                    <span class="small">12 derniers mois</span>
+                </div>
+                <div class="adm-card-body">
+                    <div class="adm-chart">
+                        <canvas th:attr="data-chart=${monthlyChart}" role="img"
+                                aria-label="Barres du chiffre d'affaires de chacun des 12 derniers mois"></canvas>
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-4">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Stock à surveiller</h2>
+                    <a class="small" th:href="@{/admin/stock(alerte=true)}">Voir le stock</a>
+                </div>
+                <div class="adm-card-body pt-2">
+                    <ul class="list-unstyled mb-0" th:unless="${#lists.isEmpty(d.lowStockIngredients)}">
+                        <li class="d-flex justify-content-between align-items-center gap-2 py-2 border-bottom"
+                            th:each="i, it : ${d.lowStockIngredients}" th:if="${it.index < 6}">
+                            <div>
+                                <strong th:text="${i.name}">Ingrédient</strong>
+                                <span class="adm-sub" th:text="|Seuil : ${@adm.qty(i.minimumThreshold)} ${i.unitLabel}|">Seuil</span>
+                            </div>
+                            <span class="lt-status lt-status-ALERTE" th:text="|${@adm.qty(i.quantityInStock)} ${i.unitLabel}|">0 kg</span>
+                        </li>
+                    </ul>
+                    <p class="small text-muted-lt mt-2 mb-0" th:if="${d.lowStockIngredients.size() > 6}"
+                       th:text="|Et ${@adm.plural(d.lowStockIngredients.size() - 6, 'autre ingrédient', 'autres ingrédients')} à commander.|">Et 2 autres.</p>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(d.lowStockIngredients)}">
+                        <i class="fa-solid fa-circle-check"></i>Tous les ingrédients sont au-dessus de leur seuil.
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- À traiter -->
+    <div class="row g-3 mb-3">
+        <div class="col-xl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Commandes à confirmer</h2>
+                    <a class="small" th:href="@{/admin/commandes}">File des commandes</a>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(d.pendingOrderList)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Commande</th><th>Client</th><th class="text-end">Total</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="o : ${d.pendingOrderList}">
+                            <td class="lt-nowrap">
+                                <a th:href="@{/admin/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a>
+                                <span class="adm-sub"><i class="fa-solid me-1" th:classappend="${@adm.typeIcon(o.type)}"></i><span th:text="${o.typeLabel}">Type</span></span>
+                            </td>
+                            <td>
+                                <span th:text="${o.customerName}">Client</span>
+                                <span class="adm-age adm-sub" th:attr="data-since=${o.orderDate}" data-late-after="15"
+                                      th:text="${#temporals.format(o.orderDate, 'HH:mm')}">12:00</span>
+                            </td>
+                            <td class="adm-num" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                            <td class="text-end">
+                                <form th:action="@{/admin/commandes/{id}/statut(id=${o.id})}" method="post">
+                                    <input type="hidden" name="status" value="CONFIRMEE">
+                                    <input type="hidden" name="back" th:value="${currentUrl}">
+                                    <button type="submit" class="btn btn-lt-primary btn-adm"><i class="fa-solid fa-check me-1"></i>Confirmer</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(d.pendingOrderList)}">
+                    <i class="fa-solid fa-circle-check"></i>Aucune commande en attente.
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-6">
+            <section class="adm-card h-100">
+                <div class="adm-card-head">
+                    <h2>Réservations du jour</h2>
+                    <a class="small" th:href="@{/admin/reservations(du=${#temporals.createToday()}, au=${#temporals.createToday()})}">Toutes les réservations</a>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(d.todayReservationList)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Heure</th><th>Client</th><th>Table</th><th>État</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${d.todayReservationList}">
+                            <td class="lt-nowrap fw-semibold" th:text="${#temporals.format(r.time, 'HH:mm')}">20:00</td>
+                            <td>
+                                <span th:text="${r.customerName}">Client</span>
+                                <span class="adm-sub" th:text="${r.partySize} + (${r.partySize} > 1 ? ' personnes' : ' personne')">2 personnes</span>
+                            </td>
+                            <td class="lt-nowrap" th:text="'n°' + ${r.tableNumber}">n°1</td>
+                            <td><span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">État</span></td>
+                            <td class="text-end">
+                                <form th:if="${r.status.name() == 'EN_ATTENTE'}" th:action="@{/admin/reservations/{id}/confirmer(id=${r.id})}" method="post">
+                                    <input type="hidden" name="back" th:value="${currentUrl}">
+                                    <button type="submit" class="btn btn-lt-soft btn-adm">Confirmer</button>
+                                </form>
+                                <form th:if="${r.status.name() == 'CONFIRMEE'}" th:action="@{/admin/reservations/{id}/terminer(id=${r.id})}" method="post">
+                                    <input type="hidden" name="back" th:value="${currentUrl}">
+                                    <button type="submit" class="btn btn-lt-soft btn-adm">Terminée</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(d.todayReservationList)}">
+                    <i class="fa-regular fa-calendar"></i>Aucune réservation aujourd'hui.
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2>Dernières commandes</h2>
+            <a class="small" th:href="@{/admin/commandes/historique}">Historique complet</a>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(d.recentOrders)}">
+            <table class="table lt-table">
+                <thead><tr><th>Commande</th><th>Date</th><th>Client</th><th>Type</th><th class="text-end">Total</th><th>État</th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${d.recentOrders}">
+                    <td class="lt-nowrap"><a th:href="@{/admin/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a></td>
+                    <td class="lt-nowrap" th:text="${#temporals.format(o.orderDate, 'dd/MM HH:mm')}">01/01 12:00</td>
+                    <td th:text="${o.customerName}">Client</td>
+                    <td class="lt-nowrap"><i class="fa-solid me-1 text-muted-lt" th:classappend="${@adm.typeIcon(o.type)}"></i><span th:text="${o.typeLabel}">Type</span></td>
+                    <td class="adm-num" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                    <td><span class="lt-status" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">État</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(d.recentOrders)}">
+            <i class="fa-solid fa-receipt"></i>Aucune commande pour le moment.
+        </div>
+    </section>
+</div>
+</body>
+</html>

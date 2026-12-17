@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mes commandes')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-header">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/compte}">Mon compte</a> / Mes commandes</div>
+            <h1 class="h2 mb-1">Mes commandes</h1>
+            <p class="mb-0">Suivez l'avancement de vos commandes et retrouvez votre historique.</p>
+        </div>
+    </header>
+
+    <div class="container lt-page-body">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <section class="lt-card" th:unless="${#lists.isEmpty(orders.content)}">
+            <div class="lt-card-header justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="lt-card-icon"><i class="fa-solid fa-receipt"></i></span>
+                    <h2 th:text="|${orders.totalElements} commande${orders.totalElements > 1 ? 's' : ''}|">Commandes</h2>
+                </div>
+                <a class="btn btn-lt-gold btn-sm" th:href="@{/menu}"><i class="fa-solid fa-plus me-1"></i>Nouvelle commande</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table lt-table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>N°</th><th>Date</th><th>Type</th><th>Articles</th>
+                        <th class="text-end">Total</th><th>Statut</th><th class="text-end">Détail</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${orders.content}">
+                        <td class="fw-semibold lt-nowrap">
+                            <a class="text-decoration-none" th:href="@{/compte/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a>
+                        </td>
+                        <td class="lt-nowrap" th:text="${#temporals.format(o.orderDate, 'dd/MM/yyyy HH:mm')}">date</td>
+                        <td class="lt-nowrap">
+                            <span th:text="${o.typeLabel}">type</span>
+                            <small class="d-block text-muted-lt" th:if="${o.tableNumber != null}" th:text="|Table n° ${o.tableNumber}|">Table</small>
+                        </td>
+                        <td th:text="${#aggregates.sum(o.items.![quantity])}">2</td>
+                        <td class="text-end lt-nowrap fw-semibold" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                        <td><span class="lt-status" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">statut</span></td>
+                        <td class="text-end">
+                            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/compte/commandes/{id}(id=${o.id})}">
+                                Suivre<i class="fa-solid fa-chevron-right ms-1"></i></a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="lt-card lt-empty py-5" th:if="${#lists.isEmpty(orders.content)}">
+            <i class="fa-solid fa-receipt"></i>
+            <h2 class="h4">Aucune commande pour le moment</h2>
+            <p class="mb-4">Composez votre panier depuis la carte : sur place, à emporter ou en livraison.</p>
+            <a class="btn btn-lt-primary" th:href="@{/menu}"><i class="fa-solid fa-book-open me-2"></i>Découvrir notre menu</a>
+        </div>
+
+        <nav th:replace="~{fragments/layout :: pagination(${orders}, '/compte/commandes?page=')}"></nav>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Accès refusé')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-error">
+    <div class="lt-fade-in" style="max-width: 560px;">
+        <div class="lt-error-code">403</div>
+        <h1 class="h2 mt-2">Accès refusé</h1>
+        <div class="lt-divider-gold mx-auto"></div>
+        <p class="text-muted-lt mb-4">
+            Cet espace est réservé à certains membres de l'équipe : votre compte n'a pas les droits nécessaires.
+            <span sec:authorize="isAuthenticated()">Vous êtes connecté en tant que
+                <strong sec:authentication="principal.fullName">utilisateur</strong>.</span>
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a sec:authorize="isAuthenticated()" th:href="@{/compte}" class="btn btn-lt-primary">
+                <i class="fa-solid fa-user me-2"></i>Mon compte
+            </a>
+            <form sec:authorize="isAuthenticated()" th:action="@{/deconnexion}" method="post">
+                <button type="submit" class="btn btn-lt-outline">Changer de compte</button>
+            </form>
+            <a sec:authorize="!isAuthenticated()" th:href="@{/connexion}" class="btn btn-lt-primary">Se connecter</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

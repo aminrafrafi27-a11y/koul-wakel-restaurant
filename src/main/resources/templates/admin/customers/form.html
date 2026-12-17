@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${customer == null} ? 'Nouveau client' : ${customer.fullName}, 'clients', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="${customer == null} ? @{/admin/clients} : @{/admin/clients/{id}(id=${customer.id})}">
+        <i class="fa-solid fa-arrow-left"></i><span th:text="${customer == null} ? 'Clients' : ${customer.fullName}">Clients</span></a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${customer == null} ? 'Nouveau client' : |Modifier la fiche de ${customer.fullName}|">Client</h1>
+            <p th:if="${customer != null and customer.hasAccount}">Ce client a un compte sur le site : il peut aussi modifier ces informations depuis son espace.</p>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${customer == null} ? @{/admin/clients/nouveau} : @{/admin/clients/{id}/modifier(id=${customer.id})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="firstName">Prénom</label>
+                                <input class="form-control" th:field="*{firstName}" maxlength="60" required autocomplete="off"
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="lastName">Nom</label>
+                                <input class="form-control" th:field="*{lastName}" maxlength="60" required autocomplete="off"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="phone">Téléphone</label>
+                                <input class="form-control" type="tel" th:field="*{phone}" maxlength="20" required placeholder="+216 20 123 456"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="email">Email <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                <input class="form-control" type="email" th:field="*{email}" maxlength="120"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="address">Adresse <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                <input class="form-control" th:field="*{address}" maxlength="255" placeholder="Rue, ville"
+                                       th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{address}">Erreur</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="${customer == null} ? @{/admin/clients} : @{/admin/clients/{id}(id=${customer.id})}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

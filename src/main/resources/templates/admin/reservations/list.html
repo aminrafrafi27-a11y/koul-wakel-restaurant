@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Réservations', 'reservations', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Réservations</h1>
+            <p th:if="${du != null and au == null}" th:text="|À partir du ${#temporals.format(du, 'dd/MM/yyyy')}, par date et heure.|">À venir</p>
+            <p th:if="${du != null and au != null}" th:text="|Du ${#temporals.format(du, 'dd/MM/yyyy')} au ${#temporals.format(au, 'dd/MM/yyyy')}.|">Période</p>
+            <p th:if="${du == null}">Toutes les dates.</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/tables}"><i class="fa-solid fa-chair me-2"></i>Tables libres</a>
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/reservations/nouvelle}"><i class="fa-regular fa-calendar-plus me-2"></i>Nouvelle réservation</a>
+        </div>
+    </div>
+
+    <nav class="adm-tabs" aria-label="Périodes">
+        <a th:href="@{/admin/reservations(du=${today}, au=${today})}"
+           th:classappend="${du == today and au == today} ? 'active'">Aujourd'hui</a>
+        <a th:href="@{/admin/reservations(du=${today.plusDays(1)}, au=${today.plusDays(1)})}"
+           th:classappend="${du == today.plusDays(1) and au == today.plusDays(1)} ? 'active'">Demain</a>
+        <a th:href="@{/admin/reservations}" th:classappend="${du == today and au == null and statut == null} ? 'active'">À venir</a>
+        <a th:href="@{/admin/reservations(statut='EN_ATTENTE')}" th:classappend="${statut != null and statut.name() == 'EN_ATTENTE' and au == null} ? 'active'">
+            À confirmer<span class="adm-tab-count" th:text="${adminNav.pendingReservations}">0</span></a>
+        <a th:href="@{/admin/reservations(du='')}" th:classappend="${du == null and au == null and statut == null} ? 'active'">Toutes</a>
+    </nav>
+
+    <form class="adm-filters" th:action="@{/admin/reservations}" method="get" role="search">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4 col-xl-3">
+                <label class="form-label" for="q">Recherche</label>
+                <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="Référence, client ou téléphone">
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="statut">État</label>
+                <select class="form-select" id="statut" name="statut" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option th:each="s : ${T(com.koulwakel.restaurant.entity.enums.ReservationStatus).values()}"
+                            th:value="${s}" th:text="${s.label}" th:selected="${s == statut}">État</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="table">Table</label>
+                <select class="form-select" id="table" name="table" data-submit-on-change>
+                    <option value="">Toutes</option>
+                    <option th:each="t : ${tables}" th:value="${t.id}" th:text="|n°${t.number} (${t.capacity} pl.)|"
+                            th:selected="${t.id == table}">Table</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="du">Du</label>
+                <input class="form-control" type="date" id="du" name="du" th:value="${du}">
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="au">Au</label>
+                <input class="form-control" type="date" id="au" name="au" th:value="${au}">
+            </div>
+            <div class="col-md-4 col-xl-1 d-flex gap-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt flex-grow-1" aria-label="Filtrer"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/reservations}" aria-label="Effacer les filtres" title="Effacer les filtres"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${page.totalElements} + (${page.totalElements} > 1 ? ' réservations' : ' réservation')">0 réservation</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+            <table class="table lt-table">
+                <thead><tr><th>Date</th><th>Client</th><th>Couverts</th><th>Table</th><th>État</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${page.content}">
+                    <td class="lt-nowrap">
+                        <strong th:text="${#temporals.format(r.time, 'HH:mm')}">20:00</strong>
+                        <span class="adm-sub" th:text="${@adm.day(r.date)}">jeu. 03/12/2026</span>
+                    </td>
+                    <td>
+                        <span th:text="${r.customerName}">Client</span>
+                        <span class="adm-sub"><span th:text="${r.reference}">REF</span> · <a th:href="'tel:' + ${r.customerPhone}" th:text="${r.customerPhone}">Tél.</a></span>
+                        <span class="adm-sub fst-italic" th:if="${r.comment != null}" th:text="'« ' + ${r.comment} + ' »'">Commentaire</span>
+                    </td>
+                    <td class="lt-nowrap" th:text="${r.partySize} + ' pers.'">2 pers.</td>
+                    <td class="lt-nowrap">
+                        <span th:text="'n°' + ${r.tableNumber}">n°1</span>
+                        <span class="adm-sub" th:text="${r.tableLocation}">Salle</span>
+                    </td>
+                    <td><span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">État</span></td>
+                    <td>
+                        <div class="adm-actions">
+                            <form th:if="${r.status.name() == 'EN_ATTENTE'}" th:action="@{/admin/reservations/{id}/confirmer(id=${r.id})}" method="post">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-primary btn-adm"><i class="fa-solid fa-check me-1"></i>Confirmer</button>
+                            </form>
+                            <form th:if="${r.status.name() == 'CONFIRMEE'}" th:action="@{/admin/reservations/{id}/terminer(id=${r.id})}" method="post">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-soft btn-adm"><i class="fa-solid fa-flag-checkered me-1"></i>Terminée</button>
+                            </form>
+                            <a th:if="${r.status.name() == 'EN_ATTENTE' or r.status.name() == 'CONFIRMEE'}" class="btn btn-lt-outline btn-adm btn-adm-icon"
+                               th:href="@{/admin/reservations/{id}/modifier(id=${r.id})}" title="Modifier" aria-label="Modifier"><i class="fa-solid fa-pen"></i></a>
+                            <form th:if="${r.status.name() == 'EN_ATTENTE' or r.status.name() == 'CONFIRMEE'}"
+                                  th:action="@{/admin/reservations/{id}/annuler(id=${r.id})}" method="post"
+                                  th:attr="data-confirm=|Annuler la réservation ${r.reference} de ${r.customerName} ?|">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-danger-soft btn-adm btn-adm-icon" title="Annuler" aria-label="Annuler"><i class="fa-solid fa-xmark"></i></button>
+                            </form>
+                            <form sec:authorize="hasRole('ADMIN')" th:unless="${r.status.name() == 'EN_ATTENTE' or r.status.name() == 'CONFIRMEE'}"
+                                  th:action="@{/admin/reservations/{id}/supprimer(id=${r.id})}" method="post"
+                                  th:attr="data-confirm=|Supprimer définitivement la réservation ${r.reference} ?|">
+                                <input type="hidden" name="back" th:value="${currentUrl}">
+                                <button type="submit" class="btn btn-lt-danger-soft btn-adm btn-adm-icon" title="Supprimer" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}">
+            <i class="fa-regular fa-calendar"></i>Aucune réservation pour ces critères.
+        </div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

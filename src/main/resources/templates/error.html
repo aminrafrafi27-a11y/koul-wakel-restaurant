@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Erreur')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-error">
+    <div class="lt-fade-in" style="max-width: 560px;">
+        <div class="lt-error-code" th:text="${status}">500</div>
+        <h1 class="h2 mt-2" th:text="${status != null and status >= 500} ? 'Une erreur est survenue' : 'Requête impossible'">
+            Une erreur est survenue</h1>
+        <div class="lt-divider-gold mx-auto"></div>
+        <p class="text-muted-lt mb-4" th:if="${status != null and status >= 500}">
+            Le service a rencontré un problème inattendu. Réessayez dans un instant ; si le problème persiste,
+            contactez le restaurant.
+        </p>
+        <p class="text-muted-lt mb-4" th:unless="${status != null and status >= 500}">
+            La requête n'a pas pu être traitée (<span th:text="${error}">erreur</span>).
+        </p>
+        <a th:href="@{/}" class="btn btn-lt-primary"><i class="fa-solid fa-house me-2"></i>Retour à l'accueil</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Créer un compte')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-auth">
+    <section class="lt-auth-visual" th:style="'background-image: url(' + @{/images/site/salle.jpg} + ')'">
+        <div>
+            <p class="lt-eyebrow mb-2" th:text="${@restaurantProperties.name}">Restaurant</p>
+            <h1>Créer un compte client</h1>
+            <p class="mt-3 mb-0">Le compte sert à commander en ligne, à suivre vos commandes et à gérer vos réservations
+                (annulation possible jusqu'à deux heures avant).</p>
+        </div>
+    </section>
+
+    <section class="lt-auth-panel">
+        <div class="lt-auth-card lt-auth-card-wide lt-fade-in">
+            <p class="lt-eyebrow mb-1">Inscription</p>
+            <h1 class="h2 mb-0">Créer un compte</h1>
+            <div class="lt-divider-gold"></div>
+
+            <form th:action="@{/inscription}" th:object="${form}" method="post" novalidate>
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger lt-alert" role="alert">
+                    <p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="mb-0">Erreur</p>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="firstName" class="form-label">Prénom</label>
+                        <input type="text" id="firstName" th:field="*{firstName}" class="form-control"
+                               th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'"
+                               autocomplete="given-name" required>
+                        <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="lastName" class="form-label">Nom</label>
+                        <input type="text" id="lastName" th:field="*{lastName}" class="form-control"
+                               th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'"
+                               autocomplete="family-name" required>
+                        <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" id="email" th:field="*{email}" class="form-control"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                               autocomplete="email" required>
+                        <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="phone" class="form-label">Téléphone</label>
+                        <input type="tel" id="phone" th:field="*{phone}" class="form-control"
+                               th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'"
+                               placeholder="+216 20 123 456" autocomplete="tel" required>
+                        <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                    </div>
+                    <div class="col-12">
+                        <label for="username" class="form-label">Identifiant de connexion</label>
+                        <input type="text" id="username" th:field="*{username}" class="form-control"
+                               th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'"
+                               autocomplete="username" required>
+                        <div class="invalid-feedback" th:errors="*{username}">Erreur</div>
+                        <div class="form-text">Vous pourrez aussi vous connecter avec votre email.</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="password" class="form-label">Mot de passe</label>
+                        <div class="input-group has-validation">
+                            <input type="password" id="password" th:field="*{password}" class="form-control"
+                                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                                   autocomplete="new-password" required>
+                            <button class="btn" type="button" data-toggle-password="password"
+                                    aria-label="Afficher le mot de passe"><i class="fa-regular fa-eye"></i></button>
+                            <div class="invalid-feedback" th:errors="*{password}">Erreur</div>
+                        </div>
+                        <div class="form-text">8 caractères minimum, au moins une lettre et un chiffre.</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="confirmPassword" class="form-label">Confirmation</label>
+                        <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="form-control"
+                               th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'is-invalid'"
+                               autocomplete="new-password" required>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmPassword')}"
+                             th:errors="*{confirmPassword}">Erreur</div>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('passwordConfirmed')}"
+                             th:errors="*{passwordConfirmed}">Erreur</div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-lt-primary w-100 py-2 mt-4">
+                    Créer mon compte<i class="fa-solid fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+
+            <p class="text-center mt-4 mb-0 text-muted-lt">
+                Déjà inscrit ? <a th:href="@{/connexion}" class="fw-semibold">Se connecter</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

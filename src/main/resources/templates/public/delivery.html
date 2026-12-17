@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Livraison à domicile')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main th:with="info=${@restaurantProperties}">
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/ambiance.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / Livraison</div>
+            <h1>Livraison à domicile</h1>
+            <p th:text="|Toute la carte livrée chez vous en ${info.deliveryTime}, pour ${@fmt.money(deliveryFee)} de frais.|">
+                Livraison à domicile.</p>
+        </div>
+    </header>
+
+    <!-- Étapes -->
+    <section class="lt-section">
+        <div class="container">
+            <div class="lt-section-head">
+                <span class="lt-ornament lt-eyebrow">Comment ça marche</span>
+                <h2 class="mt-2">Commander en 4 étapes</h2>
+                <p>La commande en ligne est réservée aux comptes clients : l'inscription est gratuite et ne prend qu'une minute.</p>
+            </div>
+            <div class="row g-4 pt-2">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="lt-step-card">
+                        <span class="lt-step-number">1</span>
+                        <h3 class="h5"><i class="fa-solid fa-book-open text-gold me-2"></i>Composez votre panier</h3>
+                        <p class="mb-0 text-muted-lt">Parcourez la carte, filtrez par catégorie et ajoutez vos plats en un clic.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="lt-step-card">
+                        <span class="lt-step-number">2</span>
+                        <h3 class="h5"><i class="fa-solid fa-location-dot text-gold me-2"></i>Indiquez l'adresse</h3>
+                        <p class="mb-0 text-muted-lt">Choisissez « Livraison », renseignez le nom, le téléphone, l'adresse et vos instructions.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="lt-step-card">
+                        <span class="lt-step-number">3</span>
+                        <h3 class="h5"><i class="fa-solid fa-fire-burner text-gold me-2"></i>Nous cuisinons</h3>
+                        <p class="mb-0 text-muted-lt">Le restaurant confirme puis prépare : suivez chaque étape depuis « Mes commandes ».</p>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="lt-step-card">
+                        <span class="lt-step-number">4</span>
+                        <h3 class="h5"><i class="fa-solid fa-motorcycle text-gold me-2"></i>Un livreur arrive</h3>
+                        <p class="mb-0 text-muted-lt">Il vous appelle si besoin ; vous réglez à la livraison, en espèces ou par carte.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="text-center mt-5">
+                <a class="btn btn-lt-gold btn-lg" th:href="@{/menu}"><i class="fa-solid fa-utensils me-2"></i>Commander maintenant</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conditions -->
+    <section class="lt-section lt-section-cream">
+        <div class="container">
+            <div class="row g-4 align-items-stretch">
+                <div class="col-lg-6">
+                    <div class="lt-card lt-card-body h-100">
+                        <h2 class="h4 mb-4">Conditions de livraison</h2>
+                        <div class="lt-contact-line">
+                            <i class="fa-solid fa-coins"></i>
+                            <div><strong class="d-block">Frais de livraison</strong>
+                                <span th:text="|${@fmt.money(deliveryFee)} par commande, ajoutés au total au moment de la validation.|">Frais</span></div>
+                        </div>
+                        <div class="lt-contact-line">
+                            <i class="fa-regular fa-clock"></i>
+                            <div><strong class="d-block">Délai indicatif</strong>
+                                <span th:text="|${info.deliveryTime} selon l'affluence et la distance.|">Délai</span></div>
+                        </div>
+                        <div class="lt-contact-line">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                            <div><strong class="d-block">Zone desservie</strong><span th:text="${info.deliveryZone}">Zone</span></div>
+                        </div>
+                        <div class="lt-contact-line">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                            <div><strong class="d-block">Paiement</strong>
+                                <span>À la livraison, en espèces ou par carte : vous ne payez rien en ligne.</span></div>
+                        </div>
+                        <div class="lt-contact-line mb-0">
+                            <i class="fa-solid fa-ban"></i>
+                            <div><strong class="d-block">Annulation</strong>
+                                <span>Possible depuis votre espace client tant que le restaurant n'a pas confirmé la commande.</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="lt-card lt-card-body h-100">
+                        <h2 class="h4 mb-4">Horaires de livraison</h2>
+                        <ul class="lt-hours-list mb-4">
+                            <li th:each="h : ${info.openingHours}">
+                                <span th:text="${h.days}">Jours</span><strong th:text="${h.hours}">Heures</strong>
+                            </li>
+                        </ul>
+                        <p class="lt-muted-note">Une question sur une commande en cours ? Appelez-nous au
+                            <a th:href="'tel:' + ${info.phoneLink}" th:text="${info.phone}">tel</a>.</p>
+                        <h3 class="h6 text-uppercase text-muted-lt mt-4 mb-3">Toute la carte est livrable</h3>
+                        <div class="lt-pills">
+                            <a class="lt-pill" th:each="c : ${categories}" th:href="@{/menu(categorie=${c.id})}">
+                                <span th:text="${c.name}">Catégorie</span> <small th:text="${c.dishCount}">4</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | ' + ${@restaurantProperties.name}">KOUL &amp; WAKEL</title>
+    <meta name="description" content="KOUL &amp; WAKEL, restaurant à Tunis : la carte, la réservation de table, la vente à emporter et la livraison à domicile.">
+    <!-- Jeton CSRF pour les appels JavaScript (en-tête X-CSRF-TOKEN) -->
+    <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}">
+    <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}">
+    <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
+          rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/app.css}" rel="stylesheet">
+    <link th:href="@{/css/site.css}" rel="stylesheet">
+</head>
+<body>
+
+<!-- ================================================================ Navigation -->
+<nav th:fragment="navbar" class="navbar navbar-expand-xl lt-navbar sticky-top" aria-label="Navigation principale"
+     th:with="info=${@restaurantProperties}">
+    <div class="container">
+        <a class="lt-brand" th:href="@{/}" th:aria-label="|${info.name}, accueil|">
+            <img class="lt-brand-mark" th:src="@{/images/logo-kw.svg}" src="/images/logo-kw.svg" alt="" width="42" height="42">
+            <span>
+                <span class="lt-brand-name" th:text="${info.name}">KOUL &amp; WAKEL</span>
+                <span class="lt-brand-sub" th:text="${info.tagline}">Restaurant</span>
+            </span>
+        </a>
+
+        <div class="d-flex align-items-center gap-2 order-xl-last ms-auto ms-xl-3">
+            <a class="lt-cart-link" th:href="@{/panier}" aria-label="Voir le panier"
+               th:classappend="${currentPath == '/panier'} ? 'active'">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span class="lt-cart-badge" data-cart-count
+                      th:classappend="${(cartCount ?: 0) == 0} ? 'd-none'"
+                      th:text="${cartCount ?: 0}">0</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#ltNav"
+                    aria-controls="ltNav" aria-expanded="false" aria-label="Ouvrir le menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+
+        <div class="collapse navbar-collapse" id="ltNav">
+            <ul class="navbar-nav mx-xl-auto lt-nav-links">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}" th:classappend="${currentPath == '/'} ? 'active'">Accueil</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/menu}"
+                       th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/menu')} ? 'active'">Notre menu</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/reservation}"
+                       th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/reservation')} ? 'active'">Réservation</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/livraison}" th:classappend="${currentPath == '/livraison'} ? 'active'">Livraison</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/a-propos}" th:classappend="${currentPath == '/a-propos'} ? 'active'">À propos</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/contact}" th:classappend="${currentPath == '/contact'} ? 'active'">Contact</a>
+                </li>
+            </ul>
+
+            <div class="d-flex flex-column flex-xl-row gap-2 my-3 my-xl-0" sec:authorize="!isAuthenticated()">
+                <a class="btn btn-lt-ghost-light btn-sm-lt" th:href="@{/connexion}">
+                    <i class="fa-regular fa-user me-2"></i>Connexion
+                </a>
+            </div>
+            <ul class="navbar-nav" sec:authorize="isAuthenticated()">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa-regular fa-circle-user fs-5"></i>
+                        <span class="lt-user-name" sec:authentication="principal.fullName">Utilisateur</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li>
+                            <a class="dropdown-item" th:href="@{/compte}">
+                                <i class="fa-solid fa-user me-2"></i>Mon compte
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('CUSTOMER')">
+                            <a class="dropdown-item" th:href="@{/compte/commandes}">
+                                <i class="fa-solid fa-receipt me-2"></i>Mes commandes
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('CUSTOMER')">
+                            <a class="dropdown-item" th:href="@{/compte/reservations}">
+                                <i class="fa-regular fa-calendar-check me-2"></i>Mes réservations
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('DELIVERY_PERSON')">
+                            <a class="dropdown-item" th:href="@{/compte}">
+                                <i class="fa-solid fa-motorcycle me-2"></i>Mes livraisons
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'STAFF')">
+                            <a class="dropdown-item" th:href="@{/admin}">
+                                <i class="fa-solid fa-gauge-high me-2"></i>Gestion du restaurant
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'STAFF')">
+                            <a class="dropdown-item" th:href="@{/swagger-ui.html}">
+                                <i class="fa-solid fa-code me-2"></i>API (Swagger)
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/deconnexion}" method="post">
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fa-solid fa-right-from-bracket me-2"></i>Se déconnecter
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- ================================================================ Messages flash -->
+<div th:fragment="flash" class="lt-flash">
+    <div th:if="${success}" class="alert alert-success lt-alert shadow-sm alert-dismissible fade show" role="status">
+        <i class="fa-solid fa-circle-check me-2"></i><span th:text="${success}">Succès</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger lt-alert shadow-sm alert-dismissible fade show" role="alert">
+        <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:text="${error}">Erreur</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+    </div>
+</div>
+
+<!-- ================================================================ Pagination
+     page : PageResponse ; base : URL déjà munie de ses paramètres, terminée par « page= » -->
+<nav th:fragment="pagination(page, base)" th:if="${page.totalPages > 1}" aria-label="Pagination" class="mt-4">
+    <ul class="pagination lt-pagination justify-content-center flex-wrap">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a th:unless="${page.first}" class="page-link" th:href="@{${base + (page.page - 1)}}" aria-label="Page précédente">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <span th:if="${page.first}" class="page-link" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></span>
+        </li>
+        <li th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}" class="page-item"
+            th:classappend="${i == page.page} ? 'active'">
+            <a class="page-link" th:href="@{${base + i}}" th:text="${i + 1}"
+               th:attr="aria-current=${i == page.page} ? 'page' : null">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a th:unless="${page.last}" class="page-link" th:href="@{${base + (page.page + 1)}}" aria-label="Page suivante">
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+            <span th:if="${page.last}" class="page-link" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+        </li>
+    </ul>
+</nav>
+
+<!-- ================================================================ Carte d'un plat -->
+<article th:fragment="dishCard(dish)" class="lt-dish-card h-100" th:classappend="${!dish.available} ? 'is-unavailable'">
+    <a class="lt-dish-media" th:href="@{/menu/{id}(id=${dish.id})}" th:aria-label="|Voir le plat ${dish.name}|">
+        <img th:if="${dish.imageUrl != null}" th:src="@{${dish.imageUrl}}" th:alt="${dish.name}" loading="lazy">
+        <span th:unless="${dish.imageUrl != null}" class="lt-dish-placeholder"><i class="fa-solid fa-bowl-food"></i></span>
+        <span class="lt-dish-category" th:text="${dish.categoryName}">Catégorie</span>
+        <span th:if="${dish.featured and dish.available}" class="lt-dish-flag"><i class="fa-solid fa-star me-1"></i>Le chef recommande</span>
+        <span th:unless="${dish.available}" class="lt-dish-flag lt-dish-flag-off">Indisponible</span>
+    </a>
+    <div class="lt-dish-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <h3 class="lt-dish-name"><a th:href="@{/menu/{id}(id=${dish.id})}" th:text="${dish.name}">Plat</a></h3>
+            <span class="lt-dish-price" th:text="${@fmt.money(dish.price)}">0 DT</span>
+        </div>
+        <p class="lt-dish-desc" th:text="${dish.description}">Description</p>
+        <div class="lt-dish-footer">
+            <span class="lt-dish-meta"><i class="fa-regular fa-clock me-1"></i><span th:text="${@fmt.minutes(dish.preparationTime)}">15 min</span></span>
+            <form th:if="${dish.available}" th:action="@{/panier/ajouter}" method="post" data-cart-form>
+                <input type="hidden" name="dishId" th:value="${dish.id}">
+                <input type="hidden" name="quantity" value="1">
+                <input type="hidden" name="back" th:value="${currentUrl}">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt">
+                    <i class="fa-solid fa-plus me-1"></i>Ajouter
+                </button>
+            </form>
+            <button th:unless="${dish.available}" type="button" class="btn btn-lt-muted btn-sm-lt" disabled>Indisponible</button>
+        </div>
+    </div>
+</article>
+
+<!-- ================================================================ Pied de page -->
+<footer th:fragment="footer" class="lt-footer" th:with="info=${@restaurantProperties}">
+    <div class="container">
+        <div class="row g-4 lt-footer-top">
+            <div class="col-lg-4">
+                <a class="lt-brand" th:href="@{/}" th:aria-label="|${info.name}, accueil|">
+                    <img class="lt-brand-mark" th:src="@{/images/logo-kw.svg}" src="/images/logo-kw.svg" alt="" width="42" height="42">
+                    <span>
+                        <span class="lt-brand-name" th:text="${info.name}">KOUL &amp; WAKEL</span>
+                        <span class="lt-brand-sub" th:text="${info.tagline}">Restaurant</span>
+                    </span>
+                </a>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h2 class="lt-footer-title">Le restaurant</h2>
+                <ul class="lt-footer-links">
+                    <li><a th:href="@{/menu}">Notre menu</a></li>
+                    <li><a th:href="@{/reservation}">Réserver une table</a></li>
+                    <li><a th:href="@{/reservation/suivi}">Suivre une réservation</a></li>
+                    <li><a th:href="@{/livraison}">Livraison</a></li>
+                    <li><a th:href="@{/a-propos}">À propos</a></li>
+                    <li><a th:href="@{/contact}">Contact</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-3">
+                <h2 class="lt-footer-title">Horaires</h2>
+                <ul class="lt-footer-hours">
+                    <li th:each="h : ${info.openingHours}">
+                        <span th:text="${h.days}">Jours</span><strong th:text="${h.hours}">Heures</strong>
+                    </li>
+                </ul>
+            </div>
+            <div class="col-lg-3">
+                <h2 class="lt-footer-title">Nous trouver</h2>
+                <ul class="lt-footer-contact">
+                    <li><i class="fa-solid fa-location-dot"></i><span th:text="${info.fullAddress}">Adresse</span></li>
+                    <li><i class="fa-solid fa-phone"></i><a th:href="'tel:' + ${info.phoneLink}" th:text="${info.phone}">Téléphone</a></li>
+                    <li><i class="fa-regular fa-envelope"></i><a th:href="'mailto:' + ${info.email}" th:text="${info.email}">Email</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="lt-footer-bottom">
+            <span>&copy; <span th:text="${#dates.year(#dates.createNow())}">2026</span> <span th:text="${info.name}">KOUL &amp; WAKEL</span></span>
+        </div>
+    </div>
+</footer>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+</body>
+</html>

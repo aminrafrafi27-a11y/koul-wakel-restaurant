@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${courier == null} ? 'Nouveau livreur' : ${courier.fullName}, 'livreurs', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="${courier == null} ? @{/admin/livreurs} : @{/admin/livreurs/{id}(id=${courier.id})}">
+        <i class="fa-solid fa-arrow-left"></i><span th:text="${courier == null} ? 'Livreurs' : ${courier.fullName}">Livreurs</span></a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${courier == null} ? 'Nouveau livreur' : |Modifier la fiche de ${courier.fullName}|">Livreur</h1>
+            <p th:if="${courier == null}">Pour qu'il se connecte à son espace, créez ensuite un compte « Livreur » relié à cette fiche.</p>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${courier == null} ? @{/admin/livreurs/nouveau} : @{/admin/livreurs/{id}/modifier(id=${courier.id})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="firstName">Prénom</label>
+                                <input class="form-control" th:field="*{firstName}" maxlength="60" required autocomplete="off"
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="lastName">Nom</label>
+                                <input class="form-control" th:field="*{lastName}" maxlength="60" required autocomplete="off"
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="phone">Téléphone</label>
+                                <input class="form-control" type="tel" th:field="*{phone}" maxlength="20" required placeholder="+216 20 123 456"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="email">Email</label>
+                                <input class="form-control" type="email" th:field="*{email}" maxlength="120" required
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="status">Statut</label>
+                                <select class="form-select" th:field="*{status}" th:classappend="${#fields.hasErrors('status')} ? 'is-invalid'">
+                                    <option th:each="s : ${T(com.koulwakel.restaurant.entity.enums.DeliveryPersonStatus).values()}"
+                                            th:value="${s}" th:text="${s.label}">Actif</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{status}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6 d-flex align-items-end">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" role="switch" th:field="*{available}">
+                                    <label class="form-check-label" th:for="${#ids.prev('available')}">Disponible pour une course</label>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="small text-muted-lt mt-3 mb-0">Un livreur « Inactif » ou « En congé » ne reçoit plus de courses.</p>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="${courier == null} ? @{/admin/livreurs} : @{/admin/livreurs/{id}(id=${courier.id})}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5" th:if="${courier != null}">
+            <section class="adm-danger-zone">
+                <h2>Supprimer le livreur</h2>
+                <p class="small text-muted-lt">Seulement s'il n'a jamais livré et n'a pas de compte. Sinon, passez-le « Inactif ».</p>
+                <form th:action="@{/admin/livreurs/{id}/supprimer(id=${courier.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer définitivement la fiche de ${courier.fullName} ?|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

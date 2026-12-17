@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout(${courier.fullName}, 'livreurs', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/livreurs}"><i class="fa-solid fa-arrow-left"></i>Livreurs</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${courier.fullName}">Livreur</h1>
+            <p>
+                <span class="lt-status" th:classappend="'lt-status-' + ${courier.status}" th:text="${courier.statusLabel}">Actif</span>
+                <span class="ms-2" th:if="${courier.status.name() == 'ACTIF'}" th:text="${courier.available} ? 'Disponible pour une course' : 'Occupé ou absent'">Disponible</span>
+            </p>
+        </div>
+        <div class="adm-page-actions">
+            <form th:if="${courier.status.name() == 'ACTIF'}" th:action="@{/admin/livreurs/{id}/disponibilite(id=${courier.id})}" method="post">
+                <input type="hidden" name="available" th:value="${!courier.available}">
+                <input type="hidden" name="back" th:value="${currentUrl}">
+                <button type="submit" class="btn btn-lt-outline btn-sm-lt"
+                        th:text="${courier.available} ? 'Marquer indisponible' : 'Marquer disponible'">Disponibilité</button>
+            </form>
+            <a sec:authorize="hasRole('ADMIN')" class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/livreurs/{id}/modifier(id=${courier.id})}">
+                <i class="fa-solid fa-pen me-2"></i>Modifier</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-4">
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Coordonnées</h2></div>
+                <ul class="adm-legend px-4 py-2">
+                    <li><i class="fa-solid fa-phone text-muted-lt"></i><a th:href="'tel:' + ${courier.phone}" th:text="${courier.phone}">Tél.</a></li>
+                    <li><i class="fa-solid fa-envelope text-muted-lt"></i><a class="text-break" th:href="'mailto:' + ${courier.email}" th:text="${courier.email}">Email</a></li>
+                    <li><i class="fa-solid fa-user-lock text-muted-lt"></i>
+                        <span th:text="${courier.hasAccount} ? 'Se connecte à son espace livreur' : 'Pas de compte de connexion'">Compte</span></li>
+                </ul>
+            </section>
+        </div>
+        <div class="col-xl-8">
+            <section class="adm-card">
+                <div class="adm-card-head">
+                    <h2 th:text="${@adm.plural(page.totalElements, 'course', 'courses')}">0 course</h2>
+                    <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Commande</th><th>Adresse</th><th>État</th><th class="text-end">Montant</th></tr></thead>
+                        <tbody>
+                        <tr th:each="d : ${page.content}">
+                            <td class="lt-nowrap">
+                                <a class="fw-semibold" th:href="@{/admin/commandes/{id}(id=${d.orderId})}" th:text="${d.orderNumber}">CMD</a>
+                                <span class="adm-sub" th:text="${@fmt.dateTime(d.orderDate)}">Date</span>
+                            </td>
+                            <td>
+                                <span th:text="${d.contactName}">Client</span>
+                                <span class="adm-sub" th:text="${d.address}">Adresse</span>
+                            </td>
+                            <td>
+                                <span class="lt-status" th:classappend="'lt-status-' + ${d.status}" th:text="${d.statusLabel}">État</span>
+                                <span class="adm-sub" th:if="${d.deliveredAt != null}" th:text="${@fmt.dateTime(d.deliveredAt)}">Livré</span>
+                            </td>
+                            <td class="adm-num" th:text="${@fmt.money(d.orderTotal)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}"><i class="fa-solid fa-route"></i>Aucune course pour l'instant.</div>
+            </section>
+            <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Contact')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main th:with="info=${@restaurantProperties}">
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/table.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / Contact</div>
+            <h1>Contactez-nous</h1>
+            <p>Une question, une réservation de groupe, un événement ? Écrivez-nous ou appelez-nous.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <div class="row g-4">
+                <!-- Coordonnées -->
+                <div class="col-lg-5">
+                    <div class="lt-card lt-card-body mb-4">
+                        <h2 class="h4 mb-4">Nos coordonnées</h2>
+                        <div class="lt-contact-line">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <div><strong class="d-block">Adresse</strong><span th:text="${info.fullAddress}">Adresse</span></div>
+                        </div>
+                        <div class="lt-contact-line">
+                            <i class="fa-solid fa-phone"></i>
+                            <div><strong class="d-block">Téléphone</strong>
+                                <a th:href="'tel:' + ${info.phoneLink}" th:text="${info.phone}">Tél.</a></div>
+                        </div>
+                        <div class="lt-contact-line mb-0">
+                            <i class="fa-regular fa-envelope"></i>
+                            <div><strong class="d-block">Email</strong>
+                                <a th:href="'mailto:' + ${info.email}" th:text="${info.email}">email</a></div>
+                        </div>
+                    </div>
+                    <div class="lt-card lt-card-body">
+                        <h2 class="h4 mb-3">Horaires d'ouverture</h2>
+                        <ul class="lt-hours-list mb-3">
+                            <li th:each="h : ${info.openingHours}">
+                                <span th:text="${h.days}">Jours</span><strong th:text="${h.hours}">Heures</strong>
+                            </li>
+                        </ul>
+                        <p class="lt-muted-note mb-0"
+                           th:text="|Réservations en ligne de ${#temporals.format(openingTime, 'HH:mm')} à ${#temporals.format(lastSlot, 'HH:mm')}.|">
+                            Réservations en ligne.</p>
+                        <a class="btn btn-lt-outline mt-3" th:href="@{/reservation}">
+                            <i class="fa-regular fa-calendar-check me-2"></i>Réserver une table</a>
+                    </div>
+                </div>
+
+                <!-- Formulaire -->
+                <div class="col-lg-7">
+                    <section class="lt-card">
+                        <div class="lt-card-header">
+                            <span class="lt-card-icon"><i class="fa-regular fa-paper-plane"></i></span>
+                            <h2>Envoyer un message</h2>
+                        </div>
+                        <div class="lt-card-body">
+                            <form th:action="@{/contact}" th:object="${contactForm}" method="post" novalidate>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="fullName">Nom complet</label>
+                                        <input type="text" class="form-control" th:field="*{fullName}" maxlength="120" required
+                                               autocomplete="name" th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{fullName}">Nom</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="email">Email</label>
+                                        <input type="email" class="form-control" th:field="*{email}" maxlength="120" required
+                                               autocomplete="email" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{email}">Email</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="phone">Téléphone <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                        <input type="tel" class="form-control" th:field="*{phone}" maxlength="20" autocomplete="tel"
+                                               placeholder="+216 20 000 000" th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:errors="*{phone}">Téléphone</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="subject">Sujet</label>
+                                        <select class="form-select" th:field="*{subject}" required
+                                                th:classappend="${#fields.hasErrors('subject')} ? 'is-invalid'">
+                                            <option value="">Choisir un sujet…</option>
+                                            <option th:each="s : ${subjects}" th:value="${s}" th:text="${s}">Sujet</option>
+                                        </select>
+                                        <div class="invalid-feedback" th:errors="*{subject}">Sujet</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="message">Message</label>
+                                        <textarea class="form-control" th:field="*{message}" rows="6" maxlength="2000" required
+                                                  th:classappend="${#fields.hasErrors('message')} ? 'is-invalid'"
+                                                  data-char-count></textarea>
+                                        <div class="invalid-feedback" th:errors="*{message}">Message</div>
+                                        <div class="form-text">Entre 10 et 2000 caractères.</div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4">
+                                    <p class="lt-muted-note mb-0"><i class="fa-solid fa-lock me-1"></i>
+                                        Vos coordonnées servent uniquement à vous répondre.</p>
+                                    <button type="submit" class="btn btn-lt-gold">
+                                        <i class="fa-regular fa-paper-plane me-2"></i>Envoyer le message</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

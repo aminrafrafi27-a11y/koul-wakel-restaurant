@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Stock', 'stock', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Stock des ingrédients</h1>
+            <p>Les quantités des recettes sont déduites à la confirmation de chaque commande, et remises en stock si elle est annulée.</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/stock/mouvements}"><i class="fa-solid fa-clock-rotate-left me-2"></i>Mouvements</a>
+            <a sec:authorize="hasRole('ADMIN')" class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/stock/nouveau}"><i class="fa-solid fa-plus me-2"></i>Nouvel ingrédient</a>
+        </div>
+    </div>
+
+    <nav class="adm-tabs" aria-label="Filtre du stock">
+        <a th:href="@{/admin/stock}" th:classappend="${!alerte} ? 'active'">Tous les ingrédients</a>
+        <a th:href="@{/admin/stock(alerte=true)}" th:classappend="${alerte} ? 'active'">
+            Sous le seuil<span class="adm-tab-count" th:if="${!#lists.isEmpty(lowStock)}" th:text="${#lists.size(lowStock)}">0</span></a>
+    </nav>
+
+    <div class="row g-3">
+        <div class="col-xl-8 min-w-0">
+            <form class="adm-filters" th:unless="${alerte}" th:action="@{/admin/stock}" method="get" role="search">
+                <div class="row g-2 align-items-end">
+                    <div class="col">
+                        <label class="form-label" for="q">Recherche</label>
+                        <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="Ingrédient ou fournisseur">
+                    </div>
+                    <div class="col-auto d-flex gap-2">
+                        <button type="submit" class="btn btn-lt-primary btn-sm-lt" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <a class="btn btn-lt-outline btn-sm-lt" th:if="${q != null and !#strings.isEmpty(q)}" th:href="@{/admin/stock}"
+                           aria-label="Effacer la recherche" title="Effacer la recherche"><i class="fa-solid fa-xmark"></i></a>
+                    </div>
+                </div>
+            </form>
+
+            <section class="adm-card">
+                <div class="adm-card-head">
+                    <h2 th:if="${alerte}" th:text="${#lists.isEmpty(ingredients)} ? 'Aucun ingrédient sous le seuil'
+                        : ${@adm.plural(#lists.size(ingredients), 'ingrédient à commander', 'ingrédients à commander')}">Alertes</h2>
+                    <h2 th:unless="${alerte}" th:text="${@adm.plural(page.totalElements, 'ingrédient', 'ingrédients')}">0 ingrédient</h2>
+                    <span class="small" th:if="${!alerte and page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(ingredients)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Ingrédient</th><th class="text-end">En stock</th><th class="text-end">Seuil</th>
+                            <th class="text-end">Valeur</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="i : ${ingredients}">
+                            <td>
+                                <strong th:text="${i.name}">Ingrédient</strong>
+                                <span class="adm-sub" th:text="${i.supplier != null} ? ${i.supplier} : 'Fournisseur non renseigné'">Fournisseur</span>
+                            </td>
+                            <td class="adm-num">
+                                <span class="fw-semibold" th:classappend="${i.lowStock} ? 'text-danger'" th:text="|${@adm.qty(i.quantityInStock)} ${i.unitLabel}|">0 kg</span>
+                                <span class="d-block mt-1" th:if="${i.lowStock}"><span class="lt-status lt-status-ALERTE">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>À commander</span></span>
+                            </td>
+                            <td class="adm-num text-muted-lt" th:text="|${@adm.qty(i.minimumThreshold)} ${i.unitLabel}|">0 kg</td>
+                            <td class="adm-num">
+                                <span th:text="${@fmt.money(i.stockValue)}">0 DT</span>
+                                <span class="adm-sub" th:text="|${@fmt.money(i.unitPrice)} / ${i.unitLabel}|">0 DT / kg</span>
+                            </td>
+                            <td>
+                                <div class="adm-actions flex-nowrap">
+                                    <a class="btn btn-lt-outline btn-adm btn-adm-icon" th:href="@{/admin/stock/mouvements(ingredient=${i.id})}"
+                                       title="Historique des mouvements" aria-label="Historique des mouvements"><i class="fa-solid fa-clock-rotate-left"></i></a>
+                                    <a sec:authorize="hasRole('ADMIN')" class="btn btn-lt-outline btn-adm btn-adm-icon"
+                                       th:href="@{/admin/stock/{id}/modifier(id=${i.id})}" title="Modifier" aria-label="Modifier"><i class="fa-solid fa-pen"></i></a>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(ingredients)}">
+                    <i class="fa-solid" th:classappend="${alerte} ? 'fa-circle-check' : 'fa-magnifying-glass'"></i>
+                    <span th:text="${alerte} ? 'Tous les ingrédients sont au-dessus de leur seuil.' : 'Aucun ingrédient ne correspond à cette recherche.'">Vide</span>
+                </div>
+            </section>
+            <th:block th:unless="${alerte}">
+                <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+            </th:block>
+        </div>
+        <div class="col-xl-4">
+            <section th:replace="~{admin/stock/movement-form :: card}"></section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Mon panier')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/ambiance.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / <a th:href="@{/menu}">Notre menu</a> / Panier</div>
+            <h1>Mon panier</h1>
+            <p>Vérifiez vos plats et les quantités : le choix sur place, à emporter ou en livraison se fait à l'étape suivante.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <!-- Panier vide -->
+            <div class="lt-card lt-empty py-5" th:if="${cart.empty}">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <h2 class="h4">Votre panier est vide</h2>
+                <p class="mb-4">Parcourez notre carte et ajoutez les plats qui vous font envie.</p>
+                <a class="btn btn-lt-primary" th:href="@{/menu}"><i class="fa-solid fa-book-open me-2"></i>Découvrir notre menu</a>
+            </div>
+
+            <div class="row g-4" th:unless="${cart.empty}" data-cart-page>
+                <div class="col-lg-8">
+                    <div class="alert alert-warning lt-alert" th:if="${cart.hasUnavailable}" data-unavailable-alert>
+                        <i class="fa-solid fa-triangle-exclamation me-2"></i>Certains plats ne sont plus disponibles :
+                        retirez-les pour pouvoir valider votre commande.
+                    </div>
+                    <section class="lt-card">
+                        <div class="lt-card-header justify-content-between">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="lt-card-icon"><i class="fa-solid fa-bag-shopping"></i></span>
+                                <h2>Vos plats <small class="text-muted-lt fw-normal" data-cart-items
+                                                    th:text="|(${cart.itemCount} ${cart.itemCount > 1 ? 'portions' : 'portion'})|">(0)</small></h2>
+                            </div>
+                            <form th:action="@{/panier/vider}" method="post"
+                                  data-confirm="Vider le panier ? Tous les plats seront retirés.">
+                                <button type="submit" class="lt-link-danger"><i class="fa-regular fa-trash-can me-1"></i>Vider le panier</button>
+                            </form>
+                        </div>
+
+                        <div class="lt-cart-line" th:each="line : ${cart.lines}" th:attr="data-line=${line.dishId}"
+                             th:classappend="${!line.available} ? 'is-unavailable'">
+                            <a th:href="@{/menu/{id}(id=${line.dishId})}">
+                                <img th:if="${line.imageUrl != null}" class="lt-cart-thumb" th:src="@{${line.imageUrl}}" th:alt="${line.name}">
+                                <span th:unless="${line.imageUrl != null}" class="lt-cart-thumb"><i class="fa-solid fa-bowl-food"></i></span>
+                            </a>
+                            <div>
+                                <a class="fw-semibold text-decoration-none text-dark" th:href="@{/menu/{id}(id=${line.dishId})}"
+                                   th:text="${line.name}">Plat</a>
+                                <div class="lt-muted-note">
+                                    <span th:text="${line.categoryName}">Catégorie</span> ·
+                                    <span th:text="${@fmt.money(line.unitPrice)}">0 DT</span> l'unité
+                                </div>
+                                <div class="small text-danger mt-1" th:unless="${line.available}">
+                                    <i class="fa-solid fa-ban me-1"></i>Indisponible actuellement
+                                </div>
+                            </div>
+                            <div class="lt-cart-line-actions">
+                                <form th:action="@{/panier/modifier}" method="post" class="d-flex align-items-center gap-2"
+                                      data-cart-update>
+                                    <input type="hidden" name="dishId" th:value="${line.dishId}">
+                                    <div class="lt-qty" data-qty>
+                                        <button type="button" data-qty-step="-1" aria-label="Diminuer la quantité"><i class="fa-solid fa-minus"></i></button>
+                                        <input type="number" name="quantity" th:value="${line.quantity}" min="0" max="20"
+                                               inputmode="numeric" th:attr="aria-label=|Quantité de ${line.name}|">
+                                        <button type="button" data-qty-step="1" aria-label="Augmenter la quantité"
+                                                th:disabled="${!line.available}"><i class="fa-solid fa-plus"></i></button>
+                                    </div>
+                                    <noscript><button type="submit" class="btn btn-lt-outline btn-sm-lt">OK</button></noscript>
+                                </form>
+                                <strong class="lt-nowrap" data-line-total th:text="${@fmt.money(line.lineTotal)}">0 DT</strong>
+                                <form th:action="@{/panier/supprimer}" method="post" data-cart-remove>
+                                    <input type="hidden" name="dishId" th:value="${line.dishId}">
+                                    <button type="submit" class="lt-link-danger"><i class="fa-solid fa-xmark me-1"></i>Retirer</button>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+                    <a class="btn btn-lt-outline mt-3" th:href="@{/menu}"><i class="fa-solid fa-arrow-left me-2"></i>Continuer mes achats</a>
+                </div>
+
+                <div class="col-lg-4">
+                    <aside class="lt-card lt-card-body lt-summary">
+                        <h2 class="h5 mb-3">Récapitulatif</h2>
+                        <div class="lt-summary-row"><span>Sous-total</span><strong data-cart-subtotal th:text="${@fmt.money(cart.subtotal)}">0 DT</strong></div>
+                        <div class="lt-summary-row lt-muted-note">
+                            <span>Livraison à domicile</span><span th:text="|+ ${@fmt.money(cart.deliveryFee)}|">+ 5 DT</span>
+                        </div>
+                        <div class="lt-summary-row lt-muted-note" th:if="${cart.preparationTime > 0}">
+                            <span>Préparation estimée</span><span data-cart-prep th:text="${@fmt.minutes(cart.preparationTime)}">20 min</span>
+                        </div>
+                        <div class="lt-summary-row lt-summary-total"><span>Total</span><span data-cart-total th:text="${@fmt.money(cart.subtotal)}">0 DT</span></div>
+                        <p class="lt-muted-note">Hors frais de livraison, ajoutés uniquement pour une livraison à domicile.</p>
+
+                        <th:block th:if="${canOrderOnline}">
+                            <a class="btn btn-lt-gold btn-lg w-100" th:href="@{/commande}" data-checkout-button
+                               th:classappend="${cart.hasUnavailable} ? 'disabled'"
+                               th:attr="aria-disabled=${cart.hasUnavailable} ? 'true' : null">
+                                Valider ma commande<i class="fa-solid fa-arrow-right ms-2"></i>
+                            </a>
+                            <p class="lt-muted-note mt-3 mb-0" sec:authorize="!isAuthenticated()">
+                                <i class="fa-regular fa-user me-1"></i>Vous serez invité à vous connecter ou à créer un compte client :
+                                votre panier est conservé.
+                            </p>
+                        </th:block>
+                        <div class="alert alert-info lt-alert mb-0" th:unless="${canOrderOnline}">
+                            <i class="fa-solid fa-circle-info me-2"></i>La commande en ligne est réservée aux comptes clients.
+                            Le personnel saisit les commandes depuis l'espace d'administration.
+                        </div>
+                        <div class="lt-pay-note mt-3">
+                            <i class="fa-solid fa-hand-holding-dollar mt-1"></i>
+                            <span>Vous réglez sur place ou à la livraison, en espèces ou par carte : rien à payer en ligne.</span>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,584 @@
+/* =====================================================================
+   Identité visuelle commune
+   Vert profond, crème, blanc cassé et touches dorées.
+   ===================================================================== */
+
+:root {
+    --lt-green-900: #16301f;
+    --lt-green-800: #1f3d2b;
+    --lt-green-700: #2b5239;
+    --lt-green-100: #e4ece4;
+    --lt-cream: #f4ecdd;
+    --lt-offwhite: #fbf8f2;
+    --lt-gold: #c6a15b;
+    --lt-gold-dark: #a7843f;
+    --lt-gold-100: #f5ecd8;
+    --lt-ink: #1d2420;
+    --lt-muted: #6b7068;
+    --lt-border: #e7dfcf;
+    --lt-danger: #a63d32;
+    --lt-radius: 16px;
+    --lt-radius-sm: 10px;
+    --lt-shadow: 0 10px 30px rgba(22, 48, 31, 0.08);
+    --lt-shadow-lg: 0 24px 60px rgba(22, 48, 31, 0.16);
+    --lt-font-title: "Playfair Display", Georgia, serif;
+    --lt-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --bs-body-font-family: var(--lt-font-body);
+    --bs-body-color: var(--lt-ink);
+    --bs-body-bg: var(--lt-offwhite);
+    --bs-link-color-rgb: 43, 82, 57;
+    --bs-link-hover-color-rgb: 22, 48, 31;
+    --bs-border-color: var(--lt-border);
+}
+
+body {
+    background: var(--lt-offwhite);
+    color: var(--lt-ink);
+    font-family: var(--lt-font-body);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1 0 auto;
+}
+
+h1, h2, h3, h4, .lt-title {
+    font-family: var(--lt-font-title);
+    color: var(--lt-green-900);
+    letter-spacing: 0.01em;
+}
+
+.lt-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--lt-gold-dark);
+}
+
+.text-muted-lt {
+    color: var(--lt-muted) !important;
+}
+
+/* ----------------------------------------------------------- Navigation */
+
+.lt-navbar {
+    background: var(--lt-green-900);
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+}
+
+.lt-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+}
+
+.lt-brand-mark {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 11px;
+    display: block;
+}
+
+.lt-brand-name {
+    font-family: var(--lt-font-title);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.12em;
+    line-height: 1;
+}
+
+.lt-brand-sub {
+    display: block;
+    font-size: 0.66rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--lt-gold);
+    margin-top: 0.3rem;
+}
+
+.lt-navbar .nav-link,
+.lt-navbar .dropdown-toggle {
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.lt-navbar .nav-link:hover,
+.lt-navbar .dropdown-toggle:hover {
+    color: #fff;
+}
+
+.lt-navbar .navbar-toggler {
+    border-color: rgba(198, 161, 91, 0.6);
+}
+
+.lt-navbar .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+/* --------------------------------------------------------------- Boutons */
+
+.btn {
+    border-radius: 999px;
+    font-weight: 500;
+    padding: 0.6rem 1.35rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn-lt-primary {
+    background: var(--lt-green-800);
+    border: 1px solid var(--lt-green-800);
+    color: #fff;
+}
+
+.btn-lt-primary:hover,
+.btn-lt-primary:focus {
+    background: var(--lt-green-900);
+    border-color: var(--lt-green-900);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(22, 48, 31, 0.25);
+}
+
+.btn-lt-gold {
+    background: var(--lt-gold);
+    border: 1px solid var(--lt-gold);
+    color: var(--lt-green-900);
+}
+
+.btn-lt-gold:hover,
+.btn-lt-gold:focus {
+    background: var(--lt-gold-dark);
+    border-color: var(--lt-gold-dark);
+    color: #fff;
+}
+
+.btn-lt-outline {
+    border: 1px solid var(--lt-green-700);
+    color: var(--lt-green-800);
+    background: transparent;
+}
+
+.btn-lt-outline:hover {
+    background: var(--lt-green-800);
+    color: #fff;
+}
+
+.btn-lt-ghost-light {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    background: transparent;
+}
+
+.btn-lt-ghost-light:hover {
+    border-color: var(--lt-gold);
+    color: var(--lt-gold);
+}
+
+/* ------------------------------------------------------------ Formulaires */
+
+.form-control,
+.form-select {
+    border-radius: var(--lt-radius-sm);
+    border-color: var(--lt-border);
+    padding: 0.7rem 0.95rem;
+    background-color: #fff;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--lt-gold);
+    box-shadow: 0 0 0 0.2rem rgba(198, 161, 91, 0.22);
+}
+
+.form-label {
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--lt-green-900);
+}
+
+.input-group-text {
+    background: var(--lt-cream);
+    border-color: var(--lt-border);
+    color: var(--lt-green-700);
+    border-radius: var(--lt-radius-sm);
+}
+
+.invalid-feedback {
+    color: var(--lt-danger);
+}
+
+.input-group > .btn {
+    border-radius: var(--lt-radius-sm);
+    border-color: var(--lt-border);
+    color: var(--lt-muted);
+    background: #fff;
+}
+
+.input-group > .btn:hover {
+    color: var(--lt-green-800);
+    background: var(--lt-cream);
+}
+
+/* ---------------------------------------------------------------- Cartes */
+
+.lt-card {
+    background: #fff;
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius);
+    box-shadow: var(--lt-shadow);
+}
+
+.lt-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--lt-border);
+}
+
+.lt-card-header h2 {
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+.lt-card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--lt-gold-100);
+    color: var(--lt-gold-dark);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lt-card-body {
+    padding: 1.5rem;
+}
+
+.lt-alert {
+    border-radius: var(--lt-radius-sm);
+    border: none;
+}
+
+/* ------------------------------------------- Pages d'authentification */
+
+.lt-auth {
+    min-height: calc(100vh - 74px);
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+}
+
+.lt-auth-visual {
+    position: relative;
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    display: flex;
+    align-items: flex-end;
+    padding: 3.5rem;
+}
+
+.lt-auth-visual::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(22, 48, 31, 0.15) 0%, rgba(22, 48, 31, 0.88) 78%);
+}
+
+.lt-auth-visual > * {
+    position: relative;
+}
+
+.lt-auth-visual h1 {
+    color: #fff;
+    font-size: clamp(2rem, 3vw, 2.8rem);
+}
+
+.lt-auth-visual p {
+    color: rgba(255, 255, 255, 0.85);
+    max-width: 30rem;
+}
+
+.lt-auth-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1.5rem;
+}
+
+.lt-auth-card {
+    width: 100%;
+    max-width: 440px;
+}
+
+.lt-auth-card.lt-auth-card-wide {
+    max-width: 560px;
+}
+
+.lt-divider-gold {
+    width: 56px;
+    height: 3px;
+    background: var(--lt-gold);
+    border-radius: 3px;
+    margin: 1rem 0 1.25rem;
+}
+
+@media (max-width: 991.98px) {
+    .lt-auth {
+        grid-template-columns: 1fr;
+    }
+
+    .lt-auth-visual {
+        display: none;
+    }
+}
+
+/* -------------------------------------------------------- Mon compte */
+
+.lt-page-header {
+    background: linear-gradient(120deg, var(--lt-green-900), var(--lt-green-700));
+    color: #fff;
+    padding: 2.75rem 0 4.5rem;
+}
+
+.lt-page-header h1 {
+    color: #fff;
+}
+
+.lt-page-header p {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.lt-page-body {
+    margin-top: -3rem;
+    padding-bottom: 3rem;
+}
+
+.lt-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--lt-gold);
+    color: var(--lt-green-900);
+    font-family: var(--lt-font-title);
+    font-weight: 700;
+    font-size: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lt-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--lt-gold-100);
+    color: var(--lt-gold-dark);
+}
+
+.lt-page-header .lt-role-badge {
+    background: rgba(198, 161, 91, 0.18);
+    color: var(--lt-gold);
+}
+
+.lt-info-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.lt-info-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px dashed var(--lt-border);
+}
+
+.lt-info-list li:last-child {
+    border-bottom: none;
+}
+
+.lt-info-list span:first-child {
+    color: var(--lt-muted);
+}
+
+.lt-info-list span:last-child {
+    font-weight: 500;
+    text-align: right;
+    word-break: break-word;
+}
+
+.lt-kpi {
+    background: var(--lt-offwhite);
+    border: 1px solid var(--lt-border);
+    border-radius: var(--lt-radius-sm);
+    padding: 1rem 1.1rem;
+    height: 100%;
+}
+
+.lt-kpi-label {
+    font-size: 0.8rem;
+    color: var(--lt-muted);
+}
+
+.lt-kpi-value {
+    font-family: var(--lt-font-title);
+    font-size: clamp(1.15rem, 1.6vw, 1.6rem);
+    font-weight: 700;
+    color: var(--lt-green-900);
+    white-space: nowrap;
+}
+
+.lt-access-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.lt-access-list li {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.45rem 0;
+}
+
+.lt-access-list i {
+    color: var(--lt-green-700);
+    margin-top: 0.2rem;
+}
+
+.lt-table {
+    margin: 0;
+}
+
+.lt-table thead th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--lt-muted);
+    font-weight: 600;
+    background: var(--lt-offwhite);
+    border-bottom: 1px solid var(--lt-border);
+    white-space: nowrap;
+}
+
+.lt-table td {
+    vertical-align: middle;
+    border-color: var(--lt-border);
+}
+
+/* Numéros, dates et montants restent sur une ligne (le tableau défile horizontalement sur mobile) */
+.lt-table td.lt-nowrap {
+    white-space: nowrap;
+}
+
+.lt-status {
+    display: inline-block;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--lt-green-100);
+    color: var(--lt-green-800);
+}
+
+.lt-status-EN_ATTENTE, .lt-status-ASSIGNEE {
+    background: #fdf1d8;
+    color: #8a6116;
+}
+
+.lt-status-CONFIRMEE, .lt-status-EN_PREPARATION, .lt-status-PRETE, .lt-status-EN_COURS, .lt-status-EN_LIVRAISON {
+    background: #e2edf8;
+    color: #24507a;
+}
+
+.lt-status-LIVREE, .lt-status-TERMINEE {
+    background: var(--lt-green-100);
+    color: var(--lt-green-800);
+}
+
+.lt-status-ANNULEE, .lt-status-ECHOUEE {
+    background: #f8e3e0;
+    color: var(--lt-danger);
+}
+
+.lt-empty {
+    text-align: center;
+    color: var(--lt-muted);
+    padding: 2rem 1rem;
+}
+
+.lt-empty i {
+    font-size: 1.8rem;
+    color: var(--lt-gold);
+    display: block;
+    margin-bottom: 0.6rem;
+}
+
+/* ---------------------------------------------------- Pages d'erreur */
+
+.lt-error {
+    min-height: calc(100vh - 74px - 120px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+    text-align: center;
+}
+
+.lt-error-code {
+    font-family: var(--lt-font-title);
+    font-size: clamp(4rem, 10vw, 6.5rem);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--lt-gold);
+}
+
+/* ---------------------------------------------------------- Animations */
+
+@media (prefers-reduced-motion: no-preference) {
+    .lt-fade-in {
+        animation: lt-fade-in 0.5s ease both;
+    }
+
+    @keyframes lt-fade-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+/* Nom du restaurant sur une ligne, réduit sur les très petits écrans */
+.lt-brand-name {
+    white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+    .lt-brand-name {
+        font-size: 1.1rem;
+        letter-spacing: 0.06em;
+    }
+}

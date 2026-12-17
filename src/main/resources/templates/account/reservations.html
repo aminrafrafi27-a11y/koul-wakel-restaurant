@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mes réservations')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-header">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/compte}">Mon compte</a> / Mes réservations</div>
+            <h1 class="h2 mb-1">Mes réservations</h1>
+            <p class="mb-0"
+               th:text="|Annulation en ligne possible jusqu'à ${cancelMinHours} h avant le créneau ; au-delà, appelez le restaurant.|">
+                Vos réservations.</p>
+        </div>
+    </header>
+
+    <div class="container lt-page-body">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <section class="lt-card" th:unless="${#lists.isEmpty(reservations.content)}">
+            <div class="lt-card-header justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="lt-card-icon"><i class="fa-regular fa-calendar-check"></i></span>
+                    <h2 th:text="|${reservations.totalElements} réservation${reservations.totalElements > 1 ? 's' : ''}|">Réservations</h2>
+                </div>
+                <a class="btn btn-lt-gold btn-sm" th:href="@{/reservation}"><i class="fa-solid fa-plus me-1"></i>Réserver</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table lt-table align-middle mb-0">
+                    <thead>
+                    <tr><th>Référence</th><th>Date</th><th>Heure</th><th>Personnes</th><th>Table</th><th>Statut</th><th class="text-end">Action</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${reservations.content}">
+                        <td class="fw-semibold lt-nowrap" th:text="${r.reference}">RES</td>
+                        <td class="lt-nowrap" th:text="${@fmt.longDate(r.date)}">date</td>
+                        <td class="lt-nowrap" th:text="|${#temporals.format(r.time, 'HH:mm')} – ${#temporals.format(r.endTime, 'HH:mm')}|">20:00</td>
+                        <td th:text="${r.partySize}">2</td>
+                        <td class="lt-nowrap" th:text="|N° ${r.tableNumber}|">N° 1</td>
+                        <td><span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">statut</span></td>
+                        <td class="text-end">
+                            <form th:if="${cancellable.contains(r.id)}" th:action="@{/compte/reservations/{id}/annuler(id=${r.id})}"
+                                  method="post" th:attr="data-confirm=|Annuler la réservation ${r.reference} ? La table sera libérée.|">
+                                <button type="submit" class="btn btn-lt-danger-outline btn-sm-lt">
+                                    <i class="fa-regular fa-calendar-xmark me-1"></i>Annuler</button>
+                            </form>
+                            <span class="text-muted-lt small" th:unless="${cancellable.contains(r.id)}">—</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="lt-card lt-empty py-5" th:if="${#lists.isEmpty(reservations.content)}">
+            <i class="fa-regular fa-calendar"></i>
+            <h2 class="h4">Aucune réservation pour le moment</h2>
+            <p class="mb-4">Choisissez une date et un horaire : les tables libres s'affichent immédiatement.</p>
+            <a class="btn btn-lt-primary" th:href="@{/reservation}"><i class="fa-regular fa-calendar-check me-2"></i>Réserver une table</a>
+        </div>
+
+        <nav th:replace="~{fragments/layout :: pagination(${reservations}, '/compte/reservations?page=')}"></nav>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

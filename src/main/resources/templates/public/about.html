@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('À propos')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main th:with="info=${@restaurantProperties}">
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/interieur.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / À propos</div>
+            <h1 th:text="|À propos de ${info.name}|">À propos</h1>
+            <p th:text="|Restaurant au ${info.fullAddress}, ouvert 7 jours sur 7.|">Restaurant à Tunis.</p>
+        </div>
+    </header>
+
+    <!-- Le restaurant -->
+    <section class="lt-section">
+        <div class="container">
+            <div class="row g-5 align-items-center">
+                <div class="col-lg-6">
+                    <span class="lt-ornament lt-eyebrow">Le restaurant</span>
+                    <h2 class="mt-2 mb-3">Notre cuisine</h2>
+                    <p th:text="|${info.name} sert une cuisine simple et généreuse : entrées, grillades, poissons, pâtes, pizzas, burgers et desserts maison, préparés à la commande.|">Notre cuisine.</p>
+                    <p>La carte suit les arrivages. Quand un produit manque, le plat est retiré de la carte
+                        jusqu'à la prochaine livraison.</p>
+                    <ul class="lt-access-list mb-0">
+                        <li><i class="fa-solid fa-chair"></i><span th:text="|${figures.tables} tables et ${figures.seats} couverts, en salle et en terrasse|">Tables</span></li>
+                        <li><i class="fa-solid fa-bag-shopping"></i><span>Commande en ligne à emporter ou en livraison</span></li>
+                        <li><i class="fa-solid fa-hand-holding-dollar"></i><span>Paiement en espèces ou par carte, au restaurant ou à la livraison</span></li>
+                    </ul>
+                </div>
+                <div class="col-lg-6">
+                    <div class="row g-3">
+                        <div class="col-7"><img class="lt-photo" style="height: 320px;" th:src="@{/images/site/salle.jpg}"
+                                                alt="La salle dressée pour le service" loading="lazy"></div>
+                        <div class="col-5"><img class="lt-photo" style="height: 320px;" th:src="@{/images/site/ambiance.jpg}"
+                                                alt="Le restaurant le soir" loading="lazy"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Nous trouver -->
+    <section class="lt-section lt-section-cream">
+        <div class="container text-center" style="max-width: 820px;">
+            <span class="lt-ornament lt-eyebrow">Nous trouver</span>
+            <h2 class="mt-2 mb-3" th:text="${info.fullAddress}">Adresse</h2>
+            <p class="text-muted-lt mb-0">
+                <a th:href="'tel:' + ${info.phoneLink}" th:text="${info.phone}">Téléphone</a> ·
+                <a th:href="'mailto:' + ${info.email}" th:text="${info.email}">Email</a>
+            </p>
+            <div class="lt-pills justify-content-center my-4">
+                <a class="lt-pill" th:each="c : ${categories}" th:href="@{/menu(categorie=${c.id})}" th:text="${c.name}">Catégorie</a>
+            </div>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a class="btn btn-lt-gold btn-lg" th:href="@{/reservation}"><i class="fa-regular fa-calendar-check me-2"></i>Réserver une table</a>
+                <a class="btn btn-lt-outline btn-lg" th:href="@{/contact}"><i class="fa-regular fa-envelope me-2"></i>Nous écrire</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

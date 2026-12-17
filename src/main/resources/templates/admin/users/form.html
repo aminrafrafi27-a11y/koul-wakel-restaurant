@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${user == null} ? 'Nouveau compte' : ${user.username}, 'utilisateurs', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/utilisateurs}"><i class="fa-solid fa-arrow-left"></i>Comptes</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${user == null} ? 'Nouveau compte' : |Compte « ${user.username} »|">Compte</h1>
+            <p th:if="${user != null}" th:text="|Créé le ${#temporals.format(user.createdAt, 'dd/MM/yyyy')}.|">Créé le</p>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${user == null} ? @{/admin/utilisateurs/nouveau} : @{/admin/utilisateurs/{id}/modifier(id=${user.id})}"
+                          th:object="${form}" method="post" novalidate data-user-form>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+
+                        <div class="adm-form-section">
+                            <h2>Identité</h2>
+                            <div class="row g-3">
+                                <div class="col-sm-6" th:if="${user == null}">
+                                    <label class="form-label" for="username">Identifiant de connexion</label>
+                                    <input class="form-control" th:field="*{username}" maxlength="50" required autocomplete="off"
+                                           th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{username}">Erreur</div>
+                                </div>
+                                <div class="col-sm-6" th:if="${user == null}">
+                                    <label class="form-label" for="password">Mot de passe</label>
+                                    <input class="form-control" type="password" th:field="*{password}" required autocomplete="new-password"
+                                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{password}">Erreur</div>
+                                    <div class="form-text">8 caractères minimum, au moins une lettre et un chiffre.</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="fullName">Nom complet</label>
+                                    <input class="form-control" th:field="*{fullName}" maxlength="120" required
+                                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{fullName}">Erreur</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="email">Email</label>
+                                    <input class="form-control" type="email" th:field="*{email}" maxlength="120" required
+                                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="adm-form-section">
+                            <h2>Rôles</h2>
+                            <div class="row g-2" th:classappend="${#fields.hasErrors('roles')} ? 'is-invalid'">
+                                <div class="col-sm-6" th:each="r : ${allRoles}">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" th:field="*{roles}" th:value="${r}">
+                                        <label class="form-check-label" th:for="${#ids.prev('roles')}">
+                                            <span class="fw-semibold" th:text="${r.label}">Rôle</span>
+                                            <span class="adm-sub" th:switch="${r.name()}">
+                                                <th:block th:case="'ADMIN'">Tout gérer, y compris statistiques et comptes</th:block>
+                                                <th:block th:case="'STAFF'">Commandes, réservations, tables, stock et clients</th:block>
+                                                <th:block th:case="'DELIVERY_PERSON'">Ses livraisons, depuis son espace livreur</th:block>
+                                                <th:block th:case="*">Commandes et réservations sur le site</th:block>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-danger small mt-1" th:if="${#fields.hasErrors('roles')}" th:errors="*{roles}">Erreur</div>
+
+                            <div class="row g-3 mt-1">
+                                <div class="col-sm-6" data-role-link="CUSTOMER">
+                                    <label class="form-label" for="customerId">Fiche client liée</label>
+                                    <select class="form-select" th:field="*{customerId}" th:classappend="${#fields.hasErrors('customerId')} ? 'is-invalid'">
+                                        <option value="">Choisir…</option>
+                                        <option th:each="c : ${customers}" th:value="${c.id}" th:text="|${c.fullName} · ${c.phone}|">Client</option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{customerId}">Erreur</div>
+                                </div>
+                                <div class="col-sm-6" data-role-link="DELIVERY_PERSON">
+                                    <label class="form-label" for="deliveryPersonId">Fiche livreur liée</label>
+                                    <select class="form-select" th:field="*{deliveryPersonId}" th:classappend="${#fields.hasErrors('deliveryPersonId')} ? 'is-invalid'">
+                                        <option value="">Choisir…</option>
+                                        <option th:each="c : ${couriers}" th:value="${c.id}" th:text="${c.fullName}">Livreur</option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{deliveryPersonId}">Erreur</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" role="switch" th:field="*{enabled}">
+                            <label class="form-check-label" th:for="${#ids.prev('enabled')}">Accès autorisé (décochez pour bloquer la connexion)</label>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="@{/admin/utilisateurs}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-5" th:if="${user != null}">
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Nouveau mot de passe</h2></div>
+                <div class="adm-card-body">
+                    <form th:action="@{/admin/utilisateurs/{id}/mot-de-passe(id=${user.id})}" th:object="${passwordForm}" method="post" novalidate>
+                        <label class="form-label" for="newPassword">Mot de passe</label>
+                        <input class="form-control" type="password" th:field="*{newPassword}" required autocomplete="new-password"
+                               th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{newPassword}">Erreur</div>
+                        <div class="form-text">8 caractères minimum, au moins une lettre et un chiffre. Transmettez-le à la personne : elle pourra le changer depuis « Mon compte ».</div>
+                        <button type="submit" class="btn btn-lt-outline mt-3"><i class="fa-solid fa-key me-2"></i>Définir ce mot de passe</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="adm-danger-zone mt-3" th:if="${user.id != #authentication.principal.id}">
+                <h2>Supprimer le compte</h2>
+                <p class="small text-muted-lt">La fiche client ou livreur et son historique sont conservés. Pour suspendre l'accès, bloquez plutôt le compte.</p>
+                <form th:action="@{/admin/utilisateurs/{id}/supprimer(id=${user.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer définitivement le compte « ${user.username} » ?|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+            <p class="small text-muted-lt mt-3" th:if="${user.id == #authentication.principal.id}">C'est votre propre compte : il ne peut pas être supprimé ni perdre son rôle d'administrateur.</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>

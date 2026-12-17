@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notre menu')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/table.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / Notre menu</div>
+            <h1 th:text="${selectedCategory != null} ? ${selectedCategory.name} : 'Notre menu'">Notre menu</h1>
+            <p th:if="${selectedCategory != null and selectedCategory.description != null}" th:text="${selectedCategory.description}">Description</p>
+            <p th:unless="${selectedCategory != null and selectedCategory.description != null}"
+               th:text="|${totalDishes} plats, préparés à la commande.|">
+                Toute notre carte.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <!-- Recherche, tri et filtres (formulaire GET : l'URL reste partageable) -->
+            <div class="lt-toolbar mb-4">
+                <form th:action="@{/menu}" method="get" class="row g-2 align-items-center" role="search" data-auto-submit>
+                    <input type="hidden" name="categorie" th:if="${categoryId != null}" th:value="${categoryId}">
+                    <div class="col-lg-5">
+                        <label for="q" class="visually-hidden">Rechercher un plat</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
+                            <input type="search" class="form-control" id="q" name="q" th:value="${q}" maxlength="80"
+                                   placeholder="Rechercher un plat, un ingrédient…">
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label for="tri" class="visually-hidden">Trier</label>
+                        <select class="form-select" id="tri" name="tri" data-submit-on-change>
+                            <option th:each="s : ${sorts}" th:value="${s.key}" th:text="${s.value}" th:selected="${s.key == sort}">Tri</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6 col-lg-2">
+                        <div class="form-check form-switch ms-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="disponibles" name="disponibles"
+                                   value="true" th:checked="${availableOnly}" data-submit-on-change>
+                            <label class="form-check-label small" for="disponibles">Disponibles</label>
+                        </div>
+                    </div>
+                    <div class="col-lg-2 d-grid">
+                        <button type="submit" class="btn btn-lt-primary">Rechercher</button>
+                    </div>
+                </form>
+                <div class="lt-pills mt-3" aria-label="Catégories">
+                    <a class="lt-pill" th:classappend="${categoryId == null} ? 'active'"
+                       th:href="@{${allCategoriesLink}}">
+                        Toute la carte <small th:text="${totalDishes}">27</small>
+                    </a>
+                    <a class="lt-pill" th:each="c : ${categories}" th:classappend="${c.id == categoryId} ? 'active'"
+                       th:href="@{${categoryLinks[c.id]}}">
+                        <span th:text="${c.name}">Catégorie</span> <small th:text="${c.dishCount}">4</small>
+                    </a>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <p class="mb-0 text-muted-lt">
+                    <strong class="text-dark" th:text="${dishes.totalElements}">0</strong>
+                    <span th:text="${dishes.totalElements > 1} ? 'plats trouvés' : 'plat trouvé'">plats trouvés</span>
+                    <span th:if="${q != null}">pour « <strong class="text-dark" th:text="${q}">recherche</strong> »</span>
+                </p>
+                <a th:if="${q != null or categoryId != null or availableOnly}" class="small" th:href="@{/menu}">
+                    <i class="fa-solid fa-xmark me-1"></i>Effacer les filtres
+                </a>
+            </div>
+
+            <!-- Carte complète : une partie par catégorie -->
+            <div class="lt-menu-grouped" th:if="${sections != null}">
+                <section class="lt-menu-section" th:each="s : ${sections}" th:id="|categorie-${s.category.id}|"
+                         th:aria-labelledby="|titre-categorie-${s.category.id}|">
+                    <header class="lt-menu-section-head">
+                        <h2 th:id="|titre-categorie-${s.category.id}|" th:text="${s.category.name}">Entrées</h2>
+                        <p th:if="${s.category.description != null}" th:text="${s.category.description}">Description</p>
+                        <span class="lt-menu-section-count"
+                              th:text="${#lists.size(s.dishes) > 1} ? |${#lists.size(s.dishes)} plats| : '1 plat'">4 plats</span>
+                    </header>
+                    <div class="row g-4">
+                        <div class="col-sm-6 col-lg-4 col-xl-3" th:each="dish : ${s.dishes}">
+                            <article th:replace="~{fragments/layout :: dishCard(${dish})}"></article>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="row g-4" th:if="${sections == null and !#lists.isEmpty(dishes.content)}">
+                <div class="col-sm-6 col-lg-4 col-xl-3" th:each="dish : ${dishes.content}">
+                    <article th:replace="~{fragments/layout :: dishCard(${dish})}"></article>
+                </div>
+            </div>
+
+            <div class="lt-card lt-empty py-5" th:if="${#lists.isEmpty(dishes.content)}">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <p class="mb-3">Aucun plat ne correspond à votre recherche.</p>
+                <a class="btn btn-lt-outline" th:href="@{/menu}">Voir toute la carte</a>
+            </div>
+
+            <nav th:replace="~{fragments/layout :: pagination(${dishes}, ${pageBase})}"></nav>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${table == null} ? 'Nouvelle table' : |Table n°${table.number}|, 'tables', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/tables}"><i class="fa-solid fa-arrow-left"></i>Tables</a>
+    <div class="adm-page-head">
+        <h1 th:text="${table == null} ? 'Ajouter une table' : |Modifier la table n°${table.number}|">Table</h1>
+    </div>
+    <div class="row">
+        <div class="col-lg-8 col-xl-6">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${table == null} ? @{/admin/tables/nouvelle} : @{/admin/tables/{id}/modifier(id=${table.id})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label class="form-label" for="number">Numéro</label>
+                                <input class="form-control" type="number" min="1" max="999" th:field="*{number}" required
+                                       th:classappend="${#fields.hasErrors('number')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{number}">Erreur</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="capacity">Places</label>
+                                <input class="form-control" type="number" min="1" max="20" th:field="*{capacity}" required
+                                       th:classappend="${#fields.hasErrors('capacity')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{capacity}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="location">Emplacement</label>
+                                <input class="form-control" th:field="*{location}" maxlength="50" list="locations" required
+                                       th:classappend="${#fields.hasErrors('location')} ? 'is-invalid'">
+                                <datalist id="locations"><option value="Salle"><option value="Terrasse"><option value="Mezzanine"><option value="Salon privé"></datalist>
+                                <div class="invalid-feedback" th:errors="*{location}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="status">État</label>
+                                <select class="form-select" th:field="*{status}">
+                                    <option th:each="s : ${T(com.koulwakel.restaurant.entity.enums.TableStatus).values()}"
+                                            th:value="${s}" th:text="${s.label}">État</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="@{/admin/tables}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout(|Recette · ${dish.name}|, 'plats', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/carte/plats}"><i class="fa-solid fa-arrow-left"></i>Plats</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="|Recette · ${dish.name}|">Recette</h1>
+            <p>Quantités pour une portion. Elles sont retirées du stock quand une commande est confirmée.</p>
+        </div>
+        <div class="adm-page-actions" sec:authorize="hasRole('ADMIN')">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/carte/plats/{id}/modifier(id=${dish.id})}"><i class="fa-solid fa-pen me-2"></i>Fiche du plat</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <!-- Administrateur : édition -->
+            <section class="adm-card" sec:authorize="hasRole('ADMIN')">
+                <div class="adm-card-head"><h2>Ingrédients</h2></div>
+                <div class="adm-card-body">
+                    <form th:action="@{/admin/carte/plats/{id}/recette(id=${dish.id})}" th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-2 align-items-start adm-line-row" th:each="line, it : *{lines}">
+                            <div class="col-8">
+                                <label class="visually-hidden" th:for="|lines${it.index}.ingredientId|" th:text="|Ingrédient ${it.count}|">Ingrédient</label>
+                                <select class="form-select" th:field="*{lines[__${it.index}__].ingredientId}"
+                                        th:classappend="${#fields.hasErrors('lines[__${it.index}__].ingredientId')} ? 'is-invalid'">
+                                    <option value="">Ingrédient…</option>
+                                    <option th:each="i : ${ingredients}" th:value="${i.id}" th:text="|${i.name} (${i.unitLabel})|">Ingrédient</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].ingredientId}">Erreur</div>
+                            </div>
+                            <div class="col-4">
+                                <label class="visually-hidden" th:for="|lines${it.index}.quantity|">Quantité</label>
+                                <input class="form-control" type="number" step="0.001" min="0.001" placeholder="Quantité"
+                                       th:field="*{lines[__${it.index}__].quantity}"
+                                       th:classappend="${#fields.hasErrors('lines[__${it.index}__].quantity')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lines[__${it.index}__].quantity}">Erreur</div>
+                            </div>
+                        </div>
+                        <p class="small text-muted-lt mt-3">Pour retirer un ingrédient, choisissez « Ingrédient… » et videz la quantité.
+                            Enregistrez pour obtenir des lignes vides supplémentaires.</p>
+                        <button type="submit" class="btn btn-lt-primary mt-1"><i class="fa-solid fa-check me-2"></i>Enregistrer la recette</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Personnel : consultation -->
+            <section class="adm-card" sec:authorize="!hasRole('ADMIN')">
+                <div class="adm-card-head"><h2>Ingrédients</h2></div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(recipe)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Ingrédient</th><th class="text-end">Quantité par portion</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${recipe}">
+                            <td th:text="${r.ingredientName}">Ingrédient</td>
+                            <td class="adm-num" th:text="|${@adm.qty(r.quantity)} ${r.unit}|">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(recipe)}"><i class="fa-solid fa-scale-balanced"></i>Aucune recette enregistrée pour ce plat.</div>
+            </section>
+        </div>
+
+        <div class="col-xl-5">
+            <section class="adm-card">
+                <div class="adm-card-body d-flex gap-3 align-items-center">
+                    <img th:if="${dish.imageUrl != null}" class="adm-thumb" style="width:84px;height:84px" th:src="@{${dish.imageUrl}}" alt="">
+                    <div>
+                        <strong class="d-block" th:text="${dish.name}">Plat</strong>
+                        <span class="adm-sub" th:text="|${dish.categoryName} · ${@fmt.money(dish.price)} · ${@fmt.minutes(dish.preparationTime)}|">Infos</span>
+                        <span class="lt-status mt-2" th:classappend="${dish.available} ? 'lt-status-DISPONIBLE' : 'lt-status-HORS_SERVICE'"
+                              th:text="${dish.available} ? 'Disponible' : 'Indisponible'">Disponible</span>
+                    </div>
+                </div>
+            </section>
+            <section class="adm-card" th:unless="${#lists.isEmpty(recipe)}">
+                <div class="adm-card-head"><h2>Recette enregistrée</h2></div>
+                <ul class="adm-legend px-4 py-2">
+                    <li th:each="r : ${recipe}">
+                        <span class="flex-grow-1" th:text="${r.ingredientName}">Ingrédient</span>
+                        <strong th:text="|${@adm.qty(r.quantity)} ${r.unit}|">0</strong>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

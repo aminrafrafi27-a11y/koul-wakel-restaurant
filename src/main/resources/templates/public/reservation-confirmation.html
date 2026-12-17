@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Réservation enregistrée')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-section-sm lt-section-cream">
+    <div class="container" style="max-width: 760px;">
+        <article class="lt-ticket" th:with="r=${reservation}">
+            <header class="lt-ticket-head">
+                <span class="lt-check-icon"><i class="fa-solid fa-check"></i></span>
+                <h1 class="h2 mb-1">Merci, votre demande est enregistrée</h1>
+                <p class="mb-0">Conservez votre référence : elle vous permet de suivre ou d'annuler la réservation.</p>
+                <div class="lt-ticket-ref" th:text="${r.reference}">RES-0000</div>
+            </header>
+            <div class="lt-card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 mb-0">Récapitulatif</h2>
+                    <span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">En attente</span>
+                </div>
+                <ul class="lt-info-list mb-4">
+                    <li><span>Nom</span><span th:text="${r.customerName}">Client</span></li>
+                    <li><span>Date</span><span th:text="${@fmt.longDate(r.date)}">date</span></li>
+                    <li><span>Horaire</span>
+                        <span th:text="|${#temporals.format(r.time, 'HH:mm')} – ${#temporals.format(r.endTime, 'HH:mm')}|">20:00</span></li>
+                    <li><span>Personnes</span><span th:text="${r.partySize}">2</span></li>
+                    <li><span>Table</span>
+                        <span th:text="${r.tableLocation != null} ? |N° ${r.tableNumber} · ${r.tableLocation}| : |N° ${r.tableNumber}|">N° 1</span></li>
+                    <li><span>Téléphone</span><span th:text="${r.customerPhone}">tel</span></li>
+                    <li><span>Email</span><span th:text="${r.customerEmail}">email</span></li>
+                    <li th:if="${r.comment != null}"><span>Commentaire</span><span th:text="${r.comment}">commentaire</span></li>
+                </ul>
+
+                <div class="alert alert-info lt-alert">
+                    <i class="fa-solid fa-circle-info me-2"></i>
+                    <span th:if="${r.status.name() == 'EN_ATTENTE'}">Le restaurant va valider votre demande ;
+                        son statut passera à « Confirmée » dans votre suivi.</span>
+                    <span th:unless="${r.status.name() == 'EN_ATTENTE'}">Votre table vous attend.</span>
+                    Annulation en ligne possible jusqu'à <strong th:text="|${cancelMinHours} h|">2 h</strong> avant le créneau.
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-lt-primary" sec:authorize="hasRole('CUSTOMER')" th:href="@{/compte/reservations}">
+                        <i class="fa-regular fa-calendar-check me-2"></i>Mes réservations</a>
+                    <a class="btn btn-lt-primary" sec:authorize="!hasRole('CUSTOMER')" th:href="@{/reservation/suivi}">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Suivre ma réservation</a>
+                    <a class="btn btn-lt-outline" th:href="@{/menu}"><i class="fa-solid fa-book-open me-2"></i>Découvrir le menu</a>
+                    <a class="btn btn-link" th:href="@{/}">Retour à l'accueil</a>
+                </div>
+            </div>
+        </article>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

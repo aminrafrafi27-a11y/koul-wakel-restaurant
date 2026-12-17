@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Réserver une table')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/salle.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / Réservation</div>
+            <h1>Réserver une table</h1>
+            <p th:text="|Réservations de ${#temporals.format(openingTime, 'HH:mm')} à ${#temporals.format(lastSlot, 'HH:mm')}, pour 1 à 20 personnes. Choisissez votre créneau, vérifiez les tables libres puis confirmez.|">
+                Réservations en ligne.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <form th:action="@{/reservation}" th:object="${form}" method="post" novalidate data-reservation
+                  th:attr="data-availability-url=@{/api/tables/available}">
+                <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    <span th:each="err : ${#fields.globalErrors()}" th:text="${err}">Erreur</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <!-- 1. Créneau -->
+                        <section class="lt-card mb-4">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">1</span>
+                                <h2>Date, heure et nombre de personnes</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="date">Date</label>
+                                        <input type="date" class="form-control" th:field="*{date}" th:min="${today}" required
+                                               th:classappend="${#fields.hasErrors('date')} ? 'is-invalid'" data-slot-field>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('date')}" th:errors="*{date}">Date</div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label" for="time">Heure</label>
+                                        <select class="form-select" th:field="*{time}" required data-slot-field
+                                                th:classappend="${#fields.hasErrors('time')} ? 'is-invalid'">
+                                            <option value="">Choisir…</option>
+                                            <option th:each="slot : ${timeSlots}" th:value="${#temporals.format(slot, 'HH:mm')}"
+                                                    th:text="${#temporals.format(slot, 'HH:mm')}">20:00</option>
+                                        </select>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('time')}" th:errors="*{time}">Heure</div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label" for="partySize">Personnes</label>
+                                        <input type="number" class="form-control" th:field="*{partySize}" min="1" max="20" required
+                                               th:classappend="${#fields.hasErrors('partySize')} ? 'is-invalid'" data-slot-field>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('partySize')}" th:errors="*{partySize}">Nombre</div>
+                                    </div>
+                                    <div class="col-md-2 d-grid">
+                                        <!-- Sans JavaScript : recharge la page avec les disponibilités ; avec JavaScript : appel REST -->
+                                        <button type="submit" class="btn btn-lt-outline" formmethod="get" formnovalidate
+                                                th:formaction="@{/reservation}" data-check-availability>Vérifier</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 2. Tables disponibles -->
+                        <section class="lt-card mb-4" data-availability>
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">2</span>
+                                <h2>Tables disponibles</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <div data-availability-result>
+                                    <p class="lt-muted-note mb-0" th:if="${availableTables == null and availabilityError == null}">
+                                        <i class="fa-solid fa-circle-info me-1"></i>Choisissez une date, une heure et le nombre de personnes,
+                                        puis cliquez sur « Vérifier » pour voir les tables libres.
+                                    </p>
+                                    <div class="alert alert-warning lt-alert mb-0" th:if="${availabilityError != null}">
+                                        <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:text="${availabilityError}">Erreur</span>
+                                    </div>
+                                    <th:block th:if="${availableTables != null}">
+                                        <div class="alert alert-warning lt-alert mb-0" th:if="${#lists.isEmpty(availableTables)}">
+                                            <i class="fa-regular fa-calendar-xmark me-2"></i>Aucune table libre pour ce créneau :
+                                            essayez un autre horaire ou une autre date.
+                                        </div>
+                                        <th:block th:unless="${#lists.isEmpty(availableTables)}">
+                                            <p class="text-success fw-semibold mb-3">
+                                                <i class="fa-solid fa-circle-check me-1"></i>
+                                                <span th:text="|${#lists.size(availableTables)} ${#lists.size(availableTables) > 1 ? 'tables libres' : 'table libre'} pour ce créneau.|">Tables libres</span>
+                                            </p>
+                                            <div class="row g-2">
+                                                <div class="col-6 col-sm-4 col-md-3">
+                                                    <label class="lt-choice lt-choice-table">
+                                                        <input type="radio" name="tableId" value="" th:checked="${form.tableId == null}">
+                                                        <span class="lt-choice-body">
+                                                            <strong><i class="fa-solid fa-wand-magic-sparkles"></i></strong>
+                                                            <small>Attribution automatique</small>
+                                                        </span>
+                                                    </label>
+                                                </div>
+                                                <div class="col-6 col-sm-4 col-md-3" th:each="t : ${availableTables}">
+                                                    <label class="lt-choice lt-choice-table">
+                                                        <input type="radio" name="tableId" th:value="${t.id}" th:checked="${form.tableId == t.id}">
+                                                        <span class="lt-choice-body">
+                                                            <strong th:text="|Table ${t.number}|">Table 1</strong>
+                                                            <small th:text="|${t.capacity} places|">4 places</small>
+                                                            <small th:if="${t.location != null}" th:text="${t.location}">Salle</small>
+                                                        </span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </th:block>
+                                    </th:block>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Coordonnées -->
+                        <section class="lt-card mb-4">
+                            <div class="lt-card-header">
+                                <span class="lt-card-icon">3</span>
+                                <h2>Vos coordonnées</h2>
+                            </div>
+                            <div class="lt-card-body">
+                                <p class="lt-readonly-hint" th:if="${isCustomer}">
+                                    <i class="fa-regular fa-circle-user me-1"></i>Réservation au nom de votre compte :
+                                    modifiez vos coordonnées depuis <a th:href="@{/compte}">Mon compte</a>.
+                                </p>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="firstName">Prénom</label>
+                                        <input type="text" class="form-control" th:field="*{firstName}" maxlength="60" autocomplete="given-name"
+                                               th:readonly="${isCustomer}" th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}">Prénom</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="lastName">Nom</label>
+                                        <input type="text" class="form-control" th:field="*{lastName}" maxlength="60" autocomplete="family-name"
+                                               th:readonly="${isCustomer}" th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}">Nom</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="phone">Téléphone</label>
+                                        <input type="tel" class="form-control" th:field="*{phone}" maxlength="20" autocomplete="tel"
+                                               placeholder="+216 20 000 000"
+                                               th:readonly="${isCustomer}" th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}">Téléphone</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="email">Email</label>
+                                        <input type="email" class="form-control" th:field="*{email}" maxlength="120" autocomplete="email"
+                                               th:readonly="${isCustomer}" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">Email</div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="comment">Commentaire <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                        <textarea class="form-control" th:field="*{comment}" rows="3" maxlength="500"
+                                                  placeholder="Anniversaire, chaise bébé, allergie…"
+                                                  th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('comment')}" th:errors="*{comment}">Commentaire</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <aside class="lt-card lt-card-body lt-summary">
+                            <h2 class="h5 mb-3">Bon à savoir</h2>
+                            <ul class="lt-access-list mb-4">
+                                <li><i class="fa-regular fa-clock"></i><span>Chaque réservation bloque la table pendant 2 heures.</span></li>
+                                <li><i class="fa-solid fa-chair"></i><span>Sans choix de votre part, la plus petite table adaptée est attribuée.</span></li>
+                                <li><i class="fa-regular fa-envelope"></i><span>Votre référence et votre email permettent de suivre ou d'annuler la réservation.</span></li>
+                                <li><i class="fa-solid fa-ban"></i><span th:text="|Annulation en ligne possible jusqu'à ${cancelMinHours} h avant le créneau.|">Annulation</span></li>
+                            </ul>
+                            <button type="submit" class="btn btn-lt-gold btn-lg w-100">
+                                <i class="fa-regular fa-calendar-check me-2"></i>Confirmer la réservation
+                            </button>
+                            <p class="lt-muted-note mt-3 mb-0">
+                                Déjà réservé ? <a th:href="@{/reservation/suivi}">Suivre ou annuler une réservation</a>.
+                            </p>
+                        </aside>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

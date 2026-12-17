@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${ingredient == null} ? 'Nouvel ingrédient' : ${ingredient.name}, 'stock', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/stock}"><i class="fa-solid fa-arrow-left"></i>Stock</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${ingredient == null} ? 'Nouvel ingrédient' : |Modifier « ${ingredient.name} »|">Ingrédient</h1>
+            <p th:if="${ingredient != null}" th:text="|En stock : ${@adm.qty(ingredient.quantityInStock)} ${ingredient.unitLabel}. Pour corriger la quantité, enregistrez une entrée ou une sortie.|">Stock</p>
+        </div>
+        <div class="adm-page-actions" th:if="${ingredient != null}">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/stock/mouvements#mouvement(ingredient=${ingredient.id})}">
+                <i class="fa-solid fa-right-left me-2"></i>Entrée ou sortie</a>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <section class="adm-card">
+                <div class="adm-card-body">
+                    <form th:action="${ingredient == null} ? @{/admin/stock/nouveau} : @{/admin/stock/{id}/modifier(id=${ingredient.id})}"
+                          th:object="${form}" method="post" novalidate>
+                        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-8">
+                                <label class="form-label" for="name">Nom</label>
+                                <input class="form-control" th:field="*{name}" maxlength="100" required
+                                       th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{name}">Erreur</div>
+                            </div>
+                            <div class="col-sm-4">
+                                <label class="form-label" for="unit">Unité</label>
+                                <select class="form-select" th:field="*{unit}" th:classappend="${#fields.hasErrors('unit')} ? 'is-invalid'">
+                                    <option th:each="u : ${T(com.koulwakel.restaurant.entity.enums.MeasurementUnit).values()}"
+                                            th:value="${u}" th:text="${u.label}">kg</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{unit}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="minimumThreshold">Seuil d'alerte</label>
+                                <input class="form-control" type="number" step="0.001" min="0" th:field="*{minimumThreshold}" required
+                                       th:classappend="${#fields.hasErrors('minimumThreshold')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{minimumThreshold}">Erreur</div>
+                                <div class="form-text">En dessous, l'ingrédient apparaît « À commander ».</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="unitPrice">Prix unitaire</label>
+                                <div class="input-group has-validation">
+                                    <input class="form-control" type="number" step="0.001" min="0" th:field="*{unitPrice}" required
+                                           th:classappend="${#fields.hasErrors('unitPrice')} ? 'is-invalid'">
+                                    <span class="input-group-text">DT</span>
+                                    <div class="invalid-feedback" th:errors="*{unitPrice}">Erreur</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label" for="supplier">Fournisseur <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                                <input class="form-control" th:field="*{supplier}" maxlength="120"
+                                       th:classappend="${#fields.hasErrors('supplier')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{supplier}">Erreur</div>
+                            </div>
+                            <div class="col-sm-6" th:if="${ingredient == null}">
+                                <label class="form-label" for="initialQuantity">Quantité en stock</label>
+                                <input class="form-control" type="number" step="0.001" min="0" th:field="*{initialQuantity}"
+                                       th:classappend="${#fields.hasErrors('initialQuantity')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{initialQuantity}">Erreur</div>
+                                <div class="form-text">Enregistrée comme première entrée de stock.</div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                            <a class="btn btn-lt-outline" th:href="@{/admin/stock}">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <div class="col-xl-5" th:if="${ingredient != null}">
+            <section class="adm-danger-zone">
+                <h2>Supprimer l'ingrédient</h2>
+                <p class="small text-muted-lt">Impossible tant qu'il figure dans une recette.</p>
+                <form th:action="@{/admin/stock/{id}/supprimer(id=${ingredient.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer l'ingrédient « ${ingredient.name} » et son historique ?|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

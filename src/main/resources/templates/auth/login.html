@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="lt-auth">
+    <section class="lt-auth-visual" th:style="'background-image: url(' + @{/images/site/interieur.jpg} + ')'">
+        <div>
+            <p class="lt-eyebrow mb-2" th:text="${@restaurantProperties.name}">Restaurant</p>
+            <h1>Votre compte</h1>
+            <p class="mt-3 mb-0">Suivez vos commandes et vos réservations. Les membres de l'équipe retrouvent ici
+                leur espace de travail.</p>
+        </div>
+    </section>
+
+    <section class="lt-auth-panel">
+        <div class="lt-auth-card lt-fade-in">
+            <p class="lt-eyebrow mb-1">Espace membre</p>
+            <h1 class="h2 mb-0">Connexion</h1>
+            <div class="lt-divider-gold"></div>
+
+            <div th:if="${param.error}" class="alert alert-danger lt-alert" role="alert">
+                <i class="fa-solid fa-circle-exclamation me-2"></i>Identifiant ou mot de passe incorrect.
+            </div>
+            <div th:if="${param.disabled}" class="alert alert-warning lt-alert" role="alert">
+                <i class="fa-solid fa-user-lock me-2"></i>Ce compte est désactivé : contactez le restaurant.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success lt-alert" role="status">
+                <i class="fa-solid fa-circle-check me-2"></i>Vous êtes déconnecté. À bientôt !
+            </div>
+            <div th:if="${param.registered}" class="alert alert-success lt-alert" role="status">
+                <i class="fa-solid fa-circle-check me-2"></i>Votre compte est créé : connectez-vous pour continuer.
+            </div>
+            <div th:if="${(cartCount ?: 0) > 0}" class="alert alert-info lt-alert" role="status">
+                <i class="fa-solid fa-bag-shopping me-2"></i>Votre panier
+                (<span th:text="|${cartCount} ${cartCount > 1 ? 'portions' : 'portion'}|">1 portion</span>) est conservé :
+                connectez-vous avec un compte client pour valider la commande.
+            </div>
+
+            <form th:action="@{/connexion}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Identifiant ou email</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-regular fa-user"></i></span>
+                        <input type="text" id="username" name="username" class="form-control"
+                               th:value="${registeredUsername}" autocomplete="username" required autofocus>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Mot de passe</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                        <input type="password" id="password" name="password" class="form-control"
+                               autocomplete="current-password" required>
+                        <button class="btn" type="button" data-toggle-password="password"
+                                aria-label="Afficher le mot de passe"><i class="fa-regular fa-eye"></i></button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-lt-primary w-100 py-2">
+                    Se connecter<i class="fa-solid fa-arrow-right ms-2"></i>
+                </button>
+            </form>
+
+            <p class="text-center mt-4 mb-0 text-muted-lt">
+                Pas encore de compte ? <a th:href="@{/inscription}" class="fw-semibold">Créer un compte client</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

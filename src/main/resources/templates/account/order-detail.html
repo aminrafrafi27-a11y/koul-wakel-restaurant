@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(|Commande ${order.orderNumber}|)}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main th:with="o=${order}, cancelled=${order.status.name() == 'ANNULEE'}">
+    <header class="lt-page-header">
+        <div class="container">
+            <div class="lt-breadcrumb">
+                <a th:href="@{/compte}">Mon compte</a> / <a th:href="@{/compte/commandes}">Mes commandes</a> / <span th:text="${o.orderNumber}">CMD</span>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <h1 class="h2 mb-1" th:text="|Commande ${o.orderNumber}|">Commande</h1>
+                    <p class="mb-0" th:text="|${o.typeLabel} · passée le ${@fmt.dateTime(o.orderDate)}|">Type</p>
+                </div>
+                <span class="lt-status lt-status-lg" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">Statut</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container lt-page-body">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <!-- Suivi : la page se met à jour seule tant que la commande n'est pas terminée -->
+        <section class="lt-card mb-4" th:unless="${cancelled}"
+                 th:attr="data-order-poll=${o.status.isFinal()} ? null : @{/api/me/orders/{id}(id=${o.id})},data-order-status=${o.status}">
+            <div class="lt-card-header justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="lt-card-icon"><i class="fa-solid fa-route"></i></span>
+                    <h2>Suivi de la commande</h2>
+                </div>
+                <small class="text-muted-lt" th:unless="${o.status.isFinal()}">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i>Actualisation automatique</small>
+            </div>
+            <div class="lt-card-body py-4">
+                <ol class="lt-timeline">
+                    <li th:each="step, it : ${steps}"
+                        th:classappend="${it.index < currentStep or (o.status.isFinal() and it.index == currentStep)} ? 'is-done' : (${it.index == currentStep} ? 'is-current' : '')">
+                        <span class="lt-step-dot">
+                            <i th:if="${it.index < currentStep or (o.status.isFinal() and it.index == currentStep)}" class="fa-solid fa-check"></i>
+                            <span th:unless="${it.index < currentStep or (o.status.isFinal() and it.index == currentStep)}" th:text="${it.count}">1</span>
+                        </span>
+                        <span th:text="${step.name() == 'LIVREE'} ? ${finalLabel} : ${step.label}">Étape</span>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <div class="alert alert-danger lt-alert mb-4" th:if="${cancelled}">
+            <i class="fa-solid fa-ban me-2"></i>Cette commande a été annulée : aucun montant ne vous sera demandé.
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <section class="lt-card">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-utensils"></i></span>
+                        <h2>Plats commandés</h2>
+                    </div>
+                    <div class="lt-cart-line" th:each="item : ${o.items}">
+                        <a th:href="@{/menu/{id}(id=${item.dishId})}">
+                            <img th:if="${item.dishImageUrl != null}" class="lt-cart-thumb" th:src="@{${item.dishImageUrl}}" th:alt="${item.dishName}">
+                            <span th:unless="${item.dishImageUrl != null}" class="lt-cart-thumb"><i class="fa-solid fa-bowl-food"></i></span>
+                        </a>
+                        <div>
+                            <span class="fw-semibold" th:text="${item.dishName}">Plat</span>
+                            <div class="lt-muted-note" th:text="|${item.quantity} × ${@fmt.money(item.unitPrice)}|">1 × 0 DT</div>
+                        </div>
+                        <strong class="lt-nowrap" th:text="${@fmt.money(item.lineTotal)}">0 DT</strong>
+                    </div>
+                    <div class="lt-card-body border-top">
+                        <div class="lt-summary-row" th:if="${o.delivery != null}">
+                            <span>Frais de livraison</span><span th:text="${@fmt.money(o.delivery.deliveryFee)}">5 DT</span>
+                        </div>
+                        <div class="lt-summary-row lt-summary-total mt-0">
+                            <span>Total</span><span th:text="${@fmt.money(o.totalAmount)}">0 DT</span>
+                        </div>
+                    </div>
+                </section>
+                <div class="lt-card lt-card-body mt-4" th:if="${o.notes != null}">
+                    <h2 class="h6 text-uppercase text-muted-lt mb-2">Vos remarques</h2>
+                    <p class="mb-0" th:text="${o.notes}">Remarques</p>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <aside class="lt-card lt-card-body mb-4">
+                    <h2 class="h5 mb-3" th:text="${o.typeLabel}">Type</h2>
+                    <ul class="lt-info-list">
+                        <th:block th:if="${o.tableNumber != null}">
+                            <li><span>Table</span><span th:text="|N° ${o.tableNumber}|">N° 1</span></li>
+                        </th:block>
+                        <th:block th:if="${o.delivery != null}" th:with="d=${o.delivery}">
+                            <li><span>Destinataire</span><span th:text="${d.contactName}">Nom</span></li>
+                            <li><span>Téléphone</span><span th:text="${d.contactPhone}">Tél.</span></li>
+                            <li><span>Adresse</span><span th:text="${d.address}">Adresse</span></li>
+                            <li th:if="${d.instructions != null}"><span>Instructions</span><span th:text="${d.instructions}">Instr.</span></li>
+                            <li><span>Livraison</span><span th:text="${d.statusLabel}">Statut</span></li>
+                            <li th:if="${d.deliveryPersonName != null}"><span>Livreur</span><span th:text="${d.deliveryPersonName}">Livreur</span></li>
+                        </th:block>
+                        <th:block th:if="${o.type.name() == 'A_EMPORTER'}">
+                            <li><span>Retrait</span><span th:text="${@restaurantProperties.fullAddress}">Adresse</span></li>
+                        </th:block>
+                        <li><span>Paiement</span><span th:text="${o.paymentLabel}">Espèces</span></li>
+                        <li><span>Règlement</span><span th:text="${o.paid} ? 'Réglée, merci !' : (${o.type.name() == 'LIVRAISON'} ? 'À régler à la livraison' : 'À régler au restaurant')">À régler</span></li>
+                    </ul>
+                </aside>
+
+                <div class="lt-card lt-card-body" th:if="${o.status.name() == 'EN_ATTENTE'}">
+                    <p class="lt-muted-note">Le restaurant n'a pas encore confirmé votre commande : vous pouvez encore l'annuler.</p>
+                    <form th:action="@{/compte/commandes/{id}/annuler(id=${o.id})}" method="post"
+                          th:attr="data-confirm=|Annuler la commande ${o.orderNumber} ? Cette action est définitive.|">
+                        <button type="submit" class="btn btn-lt-danger-outline w-100">
+                            <i class="fa-solid fa-ban me-2"></i>Annuler la commande</button>
+                    </form>
+                </div>
+                <p class="lt-muted-note" th:if="${!o.status.isFinal() and o.status.name() != 'EN_ATTENTE'}">
+                    <i class="fa-solid fa-phone me-1"></i>Commande déjà confirmée : pour toute modification, appelez le
+                    <a th:with="info=${@restaurantProperties}" th:href="'tel:' + ${info.phoneLink}" th:text="${@restaurantProperties.phone}">tel</a>.
+                </p>
+                <a class="btn btn-link px-0" th:href="@{/compte/commandes}"><i class="fa-solid fa-arrow-left me-2"></i>Toutes mes commandes</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

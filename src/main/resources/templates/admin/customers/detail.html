@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout(${customer.fullName}, 'clients', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/clients}"><i class="fa-solid fa-arrow-left"></i>Clients</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${customer.fullName}">Client</h1>
+            <p th:text="|Client depuis le ${#temporals.format(customer.createdAt, 'dd/MM/yyyy')}${customer.hasAccount ? ' · compte sur le site' : ''}|">Depuis</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/clients/{id}/modifier(id=${customer.id})}"><i class="fa-solid fa-pen me-2"></i>Modifier</a>
+            <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/reservations/nouvelle(client=${customer.id})}"><i class="fa-regular fa-calendar-plus me-2"></i>Réserver</a>
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/commandes/nouvelle(client=${customer.id})}"><i class="fa-solid fa-receipt me-2"></i>Nouvelle commande</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-4">
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Coordonnées</h2></div>
+                <ul class="adm-legend px-4 py-2">
+                    <li><i class="fa-solid fa-phone text-muted-lt"></i><a th:href="'tel:' + ${customer.phone}" th:text="${customer.phone}">Tél.</a></li>
+                    <li><i class="fa-solid fa-envelope text-muted-lt"></i>
+                        <a th:if="${customer.email != null}" class="text-break" th:href="'mailto:' + ${customer.email}" th:text="${customer.email}">Email</a>
+                        <span th:if="${customer.email == null}" class="text-muted-lt">Pas d'email</span></li>
+                    <li><i class="fa-solid fa-location-dot text-muted-lt"></i>
+                        <span th:text="${customer.address != null} ? ${customer.address} : 'Aucune adresse enregistrée'">Adresse</span></li>
+                </ul>
+            </section>
+
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Dernières réservations</h2></div>
+                <ul class="adm-legend px-4 py-2" th:unless="${#lists.isEmpty(reservations)}">
+                    <li th:each="r : ${reservations}">
+                        <span class="flex-grow-1">
+                            <span th:text="|${@adm.day(r.date)} à ${#temporals.format(r.time, 'HH:mm')}|">Date</span>
+                            <span class="adm-sub" th:text="|${r.partySize} pers. · table n°${r.tableNumber} · ${r.reference}|">Infos</span>
+                        </span>
+                        <span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">État</span>
+                    </li>
+                </ul>
+                <div class="lt-empty" th:if="${#lists.isEmpty(reservations)}"><i class="fa-regular fa-calendar"></i>Aucune réservation.</div>
+            </section>
+
+            <section class="adm-danger-zone" sec:authorize="hasRole('ADMIN')">
+                <h2>Supprimer le client</h2>
+                <p class="small text-muted-lt">Possible seulement s'il n'a ni commande ni réservation.</p>
+                <form th:action="@{/admin/clients/{id}/supprimer(id=${customer.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer définitivement la fiche de ${customer.fullName} ?|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+        </div>
+
+        <div class="col-xl-8">
+            <section class="adm-card">
+                <div class="adm-card-head">
+                    <h2 th:text="${@adm.plural(orders.totalElements, 'commande', 'commandes')}">0 commande</h2>
+                    <span class="small" th:if="${orders.totalPages > 1}" th:text="|Page ${orders.page + 1} sur ${orders.totalPages}|">Page 1</span>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(orders.content)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Commande</th><th>Type</th><th>État</th><th class="text-end">Montant</th></tr></thead>
+                        <tbody>
+                        <tr th:each="o : ${orders.content}">
+                            <td class="lt-nowrap">
+                                <a class="fw-semibold" th:href="@{/admin/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a>
+                                <span class="adm-sub" th:text="${@fmt.dateTime(o.orderDate)}">Date</span>
+                            </td>
+                            <td class="lt-nowrap"><i class="fa-solid me-1 text-muted-lt" th:classappend="${@adm.typeIcon(o.type)}"></i><span th:text="${o.typeLabel}">Type</span></td>
+                            <td><span class="lt-status" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">État</span></td>
+                            <td class="adm-num fw-semibold" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(orders.content)}"><i class="fa-solid fa-receipt"></i>Aucune commande pour l'instant.</div>
+            </section>
+            <nav th:replace="~{fragments/layout :: pagination(${orders}, ${pageBase})}"></nav>
+        </div>
+    </div>
+</div>
+</body>
+</html>

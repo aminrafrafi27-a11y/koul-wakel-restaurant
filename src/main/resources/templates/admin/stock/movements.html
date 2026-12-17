@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Mouvements de stock', 'stock', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/stock}"><i class="fa-solid fa-arrow-left"></i>Stock</a>
+    <div class="adm-page-head">
+        <div>
+            <h1>Mouvements de stock</h1>
+            <p>Entrées et sorties saisies par l'équipe, et sorties automatiques des commandes confirmées.</p>
+        </div>
+    </div>
+
+    <form class="adm-filters" th:action="@{/admin/stock/mouvements}" method="get">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4 col-xl-3">
+                <label class="form-label" for="ingredient">Ingrédient</label>
+                <select class="form-select" id="ingredient" name="ingredient" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option th:each="i : ${allIngredients}" th:value="${i.id}" th:text="${i.name}" th:selected="${i.id == ingredient}">Ingrédient</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="type">Type</label>
+                <select class="form-select" id="type" name="type" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option th:each="t : ${T(com.koulwakel.restaurant.entity.enums.MovementType).values()}"
+                            th:value="${t}" th:text="${t.label}" th:selected="${t == type}">Type</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="du">Du</label>
+                <input class="form-control" type="date" id="du" name="du" th:value="${du}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="au">Au</label>
+                <input class="form-control" type="date" id="au" name="au" th:value="${au}">
+            </div>
+            <div class="col-6 col-md-2 col-xl-1 d-flex gap-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt flex-grow-1" aria-label="Filtrer"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/stock/mouvements}" aria-label="Effacer les filtres" title="Effacer les filtres"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3">
+        <div class="col-xl-8 min-w-0">
+            <section class="adm-card">
+                <div class="adm-card-head">
+                    <h2 th:text="${@adm.plural(page.totalElements, 'mouvement', 'mouvements')}">0 mouvement</h2>
+                    <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+                    <table class="table lt-table">
+                        <thead><tr><th>Date</th><th>Ingrédient</th><th class="text-end">Quantité</th><th>Motif</th></tr></thead>
+                        <tbody>
+                        <tr th:each="m : ${page.content}">
+                            <td class="lt-nowrap" th:text="${@fmt.dateTime(m.movementDate)}">Date</td>
+                            <td><a th:href="@{/admin/stock/mouvements(ingredient=${m.ingredientId})}" th:text="${m.ingredientName}">Ingrédient</a></td>
+                            <td class="adm-num fw-semibold" th:classappend="${m.type.name() == 'ENTREE'} ? 'adm-trend-up' : 'adm-trend-down'">
+                                <i class="fa-solid me-1" th:classappend="${m.type.name() == 'ENTREE'} ? 'fa-arrow-down' : 'fa-arrow-up'"
+                                   th:title="${m.typeLabel}"></i>
+                                <span th:text="|${m.type.name() == 'ENTREE' ? '+' : '−'}${@adm.qty(m.quantity)} ${m.unit}|">+1 kg</span>
+                                <span class="visually-hidden" th:text="${m.typeLabel}">Entrée</span>
+                            </td>
+                            <td>
+                                <span th:text="${m.reason != null} ? ${m.reason} : '—'">Motif</span>
+                                <span class="adm-sub" th:if="${m.orderId != null}">Commande
+                                    <a th:href="@{/admin/commandes/{id}(id=${m.orderId})}" th:text="${m.orderNumber}">CMD</a></span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}"><i class="fa-solid fa-boxes-stacked"></i>Aucun mouvement pour ces critères.</div>
+            </section>
+            <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+        </div>
+        <div class="col-xl-4">
+            <section th:replace="~{admin/stock/movement-form :: card}"></section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mon compte')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-header">
+        <div class="container">
+            <div class="d-flex align-items-center gap-3 lt-fade-in">
+                <span class="lt-avatar" th:text="${#strings.toUpperCase(#strings.substring(account.fullName, 0, 1))}">A</span>
+                <div>
+                    <p class="lt-eyebrow mb-1">Mon compte</p>
+                    <h1 class="h2 mb-2" th:text="|Bonjour, ${account.fullName}|">Bonjour</h1>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span th:each="label : ${account.roleLabels}" class="lt-role-badge">
+                            <i class="fa-solid fa-shield-halved"></i><span th:text="${label}">Rôle</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container lt-page-body">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+
+        <div class="row g-4">
+            <!-- Colonne gauche : profil et mot de passe -->
+            <div class="col-lg-4">
+                <section class="lt-card mb-4">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-regular fa-id-card"></i></span>
+                        <h2>Mon profil</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <ul class="lt-info-list">
+                            <li><span>Identifiant</span><span th:text="${account.username}">admin</span></li>
+                            <li><span>Email</span><span th:text="${account.email}">email</span></li>
+                            <li><span>Rôles</span><span th:text="${#strings.listJoin(account.roleLabels, ', ')}">Rôle</span></li>
+                            <li><span>Membre depuis</span>
+                                <span th:text="${#temporals.format(account.createdAt, 'dd/MM/yyyy')}">01/01/2026</span></li>
+                        </ul>
+                    </div>
+                </section>
+
+                <section class="lt-card mb-4" id="coordonnees" th:if="${profileForm != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-address-book"></i></span>
+                        <h2>Mes coordonnées</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <p class="lt-muted-note">Utilisées pour pré-remplir vos commandes, livraisons et réservations.</p>
+                        <form th:action="@{/compte/profil}" th:object="${profileForm}" method="post" novalidate>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label for="firstName" class="form-label">Prénom</label>
+                                    <input type="text" th:field="*{firstName}" class="form-control" maxlength="60" autocomplete="given-name"
+                                           th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'" required>
+                                    <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                                </div>
+                                <div class="col-6">
+                                    <label for="lastName" class="form-label">Nom</label>
+                                    <input type="text" th:field="*{lastName}" class="form-control" maxlength="60" autocomplete="family-name"
+                                           th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'" required>
+                                    <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="phone" class="form-label">Téléphone</label>
+                                    <input type="tel" th:field="*{phone}" class="form-control" maxlength="20" autocomplete="tel"
+                                           th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'" required>
+                                    <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="address" class="form-label">Adresse de livraison</label>
+                                    <input type="text" th:field="*{address}" class="form-control" maxlength="255" autocomplete="street-address"
+                                           placeholder="N°, rue, ville" th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{address}">Erreur</div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-lt-primary w-100 mt-4">Enregistrer mes coordonnées</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="lt-card" id="mot-de-passe">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-key"></i></span>
+                        <h2>Mot de passe</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <form th:action="@{/compte/mot-de-passe}" th:object="${passwordForm}" method="post" novalidate>
+                            <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger lt-alert py-2" role="alert">
+                                <p th:each="err : ${#fields.globalErrors()}" th:text="${err}" class="mb-0">Erreur</p>
+                            </div>
+                            <div class="mb-3">
+                                <label for="currentPassword" class="form-label">Mot de passe actuel</label>
+                                <input type="password" id="currentPassword" th:field="*{currentPassword}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('currentPassword')} ? 'is-invalid'"
+                                       autocomplete="current-password" required>
+                                <div class="invalid-feedback" th:errors="*{currentPassword}">Erreur</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="newPassword" class="form-label">Nouveau mot de passe</label>
+                                <input type="password" id="newPassword" th:field="*{newPassword}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('newPassword')} ? 'is-invalid'"
+                                       autocomplete="new-password" required>
+                                <div class="invalid-feedback" th:errors="*{newPassword}">Erreur</div>
+                                <div class="form-text">8 caractères minimum, au moins une lettre et un chiffre.</div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="confirmPassword" class="form-label">Confirmation</label>
+                                <input type="password" id="confirmPassword" th:field="*{confirmPassword}" class="form-control"
+                                       th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'is-invalid'"
+                                       autocomplete="new-password" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('confirmPassword')}"
+                                     th:errors="*{confirmPassword}">Erreur</div>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('passwordConfirmed')}"
+                                     th:errors="*{passwordConfirmed}">Erreur</div>
+                            </div>
+                            <button type="submit" class="btn btn-lt-primary w-100">Changer mon mot de passe</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Colonne droite : contenu selon le rôle -->
+            <div class="col-lg-8" th:classappend="${isCourier} ? 'order-first order-lg-last'">
+
+                <!-- Personnel : activité du jour (données réelles) -->
+                <section class="lt-card mb-4" th:if="${dashboard != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-chart-simple"></i></span>
+                        <h2>Aujourd'hui au restaurant</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <div class="row g-3">
+                            <div class="col-6 col-md-3" th:if="${isAdmin}">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">CA du jour</div>
+                                    <div class="lt-kpi-value"
+                                         th:text="${#numbers.formatDecimal(dashboard.todayRevenue, 1, 'WHITESPACE', 2, 'COMMA')} + ' DT'">0 DT</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3" th:if="${isAdmin}">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">CA du mois</div>
+                                    <div class="lt-kpi-value"
+                                         th:text="${#numbers.formatDecimal(dashboard.monthRevenue, 1, 'WHITESPACE', 2, 'COMMA')} + ' DT'">0 DT</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">Commandes en attente</div>
+                                    <div class="lt-kpi-value" th:text="${dashboard.pendingOrders}">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">Commandes en cours</div>
+                                    <div class="lt-kpi-value" th:text="${dashboard.activeOrders}">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">Réservations du jour</div>
+                                    <div class="lt-kpi-value" th:text="${dashboard.todayReservations}">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="lt-kpi">
+                                    <div class="lt-kpi-label">Ingrédients en stock faible</div>
+                                    <div class="lt-kpi-value" th:text="${dashboard.lowStockCount}">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Client : commandes -->
+                <section class="lt-card mb-4" th:if="${orders != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-receipt"></i></span>
+                        <h2>Mes dernières commandes</h2>
+                        <a class="ms-auto small" th:href="@{/compte/commandes}">Tout voir<i class="fa-solid fa-chevron-right ms-1"></i></a>
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(orders)}">
+                        <table class="table lt-table">
+                            <thead>
+                            <tr><th>N°</th><th>Date</th><th>Type</th><th class="text-end">Total</th><th>Statut</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="o : ${orders}">
+                                <td class="fw-semibold lt-nowrap"><a th:href="@{/compte/commandes/{id}(id=${o.id})}" th:text="${o.orderNumber}">CMD</a></td>
+                                <td class="lt-nowrap" th:text="${#temporals.format(o.orderDate, 'dd/MM/yyyy HH:mm')}">date</td>
+                                <td th:text="${o.typeLabel}">type</td>
+                                <td class="text-end lt-nowrap" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                                <td><span class="lt-status" th:classappend="'lt-status-' + ${o.status}"
+                                          th:text="${o.statusLabel}">statut</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(orders)}">
+                        <i class="fa-solid fa-bowl-food"></i>Vous n'avez pas encore passé de commande.
+                        <a class="btn btn-lt-outline btn-sm mt-3" th:href="@{/menu}">Découvrir notre menu</a>
+                    </div>
+                </section>
+
+                <!-- Client : réservations -->
+                <section class="lt-card mb-4" th:if="${reservations != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-regular fa-calendar-check"></i></span>
+                        <h2>Mes réservations</h2>
+                        <a class="ms-auto small" th:href="@{/compte/reservations}">Tout voir<i class="fa-solid fa-chevron-right ms-1"></i></a>
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(reservations)}">
+                        <table class="table lt-table">
+                            <thead>
+                            <tr><th>Référence</th><th>Date</th><th>Heure</th><th>Personnes</th><th>Table</th><th>Statut</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${reservations}">
+                                <td class="fw-semibold lt-nowrap" th:text="${r.reference}">RES</td>
+                                <td class="lt-nowrap" th:text="${#temporals.format(r.date, 'dd/MM/yyyy')}">date</td>
+                                <td class="lt-nowrap" th:text="${#temporals.format(r.time, 'HH:mm')}">heure</td>
+                                <td th:text="${r.partySize}">2</td>
+                                <td th:text="'n°' + ${r.tableNumber}">n°1</td>
+                                <td><span class="lt-status" th:classappend="'lt-status-' + ${r.status}"
+                                          th:text="${r.statusLabel}">statut</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(reservations)}">
+                        <i class="fa-regular fa-calendar"></i>Vous n'avez pas encore de réservation.
+                        <a class="btn btn-lt-outline btn-sm mt-3" th:href="@{/reservation}">Réserver une table</a>
+                    </div>
+                </section>
+
+                <!-- Livreur : livraisons affectées, avec les boutons de suivi -->
+                <section class="lt-card mb-4" id="livraisons" th:if="${activeDeliveries != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-motorcycle"></i></span>
+                        <h2>Mes livraisons en cours</h2>
+                    </div>
+                    <div class="lt-courier-status" th:if="${courier != null}">
+                        <div>
+                            <span class="lt-status" th:classappend="${courier.available} ? 'lt-status-LIVREE' : 'lt-status-EN_ATTENTE'"
+                                  th:text="${courier.available} ? 'Disponible' : (${courier.status.name() == 'ACTIF'} ? 'Indisponible' : ${courier.statusLabel})">statut</span>
+                            <span class="small text-muted-lt ms-2" th:if="${!courier.available and !#lists.isEmpty(activeDeliveries)}">
+                                Vous redevenez disponible à la fin de vos courses.</span>
+                        </div>
+                        <form th:if="${courier.available}" th:action="@{/livreur/disponibilite}" method="post">
+                            <input type="hidden" name="available" value="false">
+                            <button type="submit" class="btn btn-lt-outline btn-sm">Me mettre en pause</button>
+                        </form>
+                        <form th:if="${!courier.available and courier.status.name() == 'ACTIF' and #lists.isEmpty(activeDeliveries)}"
+                              th:action="@{/livreur/disponibilite}" method="post">
+                            <input type="hidden" name="available" value="true">
+                            <button type="submit" class="btn btn-lt-primary btn-sm">Je suis disponible</button>
+                        </form>
+                    </div>
+                    <ul class="lt-courier-runs" th:unless="${#lists.isEmpty(activeDeliveries)}">
+                        <li th:each="d : ${activeDeliveries}" class="lt-courier-run">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <span class="fw-semibold" th:text="${d.orderNumber}">CMD</span>
+                                    <span class="small text-muted-lt ms-1"
+                                          th:text="|commandée à ${#temporals.format(d.orderDate, 'HH:mm')}|">12:00</span>
+                                </div>
+                                <span class="lt-status" th:classappend="'lt-status-' + ${d.status}"
+                                      th:text="${d.statusLabel}">statut</span>
+                            </div>
+                            <ul class="lt-courier-facts">
+                                <li><i class="fa-regular fa-user"></i><span th:text="${d.contactName}">client</span></li>
+                                <li><i class="fa-solid fa-location-dot"></i><span th:text="${d.address}">adresse</span></li>
+                                <li><i class="fa-solid fa-phone"></i>
+                                    <a th:href="'tel:' + ${#strings.replace(d.contactPhone, ' ', '')}" th:text="${d.contactPhone}">tel</a></li>
+                                <li th:if="${d.instructions != null and !#strings.isEmpty(d.instructions)}">
+                                    <i class="fa-regular fa-note-sticky"></i><span th:text="${d.instructions}">consignes</span></li>
+                                <li><i class="fa-solid fa-coins"></i><span>À encaisser :
+                                    <strong th:text="${#numbers.formatDecimal(d.orderTotal, 1, 'WHITESPACE', 2, 'COMMA')} + ' DT'">0 DT</strong></span></li>
+                            </ul>
+                            <div class="lt-courier-actions">
+                                <form th:if="${d.status.name() == 'ASSIGNEE' and d.orderStatus.name() == 'PRETE'}"
+                                      th:action="@{/livreur/livraisons/{id}/depart(id=${d.id})}" method="post">
+                                    <button type="submit" class="btn btn-lt-primary btn-sm">
+                                        <i class="fa-solid fa-motorcycle me-1"></i>Je pars</button>
+                                </form>
+                                <span th:if="${d.status.name() == 'ASSIGNEE' and d.orderStatus.name() != 'PRETE'}"
+                                      class="small text-muted-lt"><i class="fa-solid fa-fire-burner me-1"></i>En cuisine, pas encore prête</span>
+                                <form th:if="${d.status.name() == 'EN_COURS'}"
+                                      th:action="@{/livreur/livraisons/{id}/livree(id=${d.id})}" method="post">
+                                    <button type="submit" class="btn btn-lt-primary btn-sm">
+                                        <i class="fa-solid fa-check me-1"></i>Livrée</button>
+                                </form>
+                                <details class="lt-courier-fail" th:if="${d.status.name() == 'EN_COURS'}">
+                                    <summary class="btn btn-lt-danger-outline btn-sm">Problème</summary>
+                                    <form th:action="@{/livreur/livraisons/{id}/echec(id=${d.id})}" method="post">
+                                        <label class="form-label small" th:for="|reason${d.id}|">Que s'est-il passé ?</label>
+                                        <input class="form-control form-control-sm" th:id="|reason${d.id}|" name="reason"
+                                               maxlength="200" placeholder="Client absent, adresse introuvable…">
+                                        <button type="submit" class="btn btn-lt-danger-outline btn-sm mt-2">Déclarer l'échec</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(activeDeliveries)}">
+                        <i class="fa-solid fa-mug-hot"></i>Aucune livraison en cours pour le moment.
+                    </div>
+                </section>
+
+                <section class="lt-card mb-4" th:if="${recentDeliveries != null}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                        <h2>Historique récent</h2>
+                    </div>
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(recentDeliveries)}">
+                        <table class="table lt-table">
+                            <thead>
+                            <tr><th>Commande</th><th>Date</th><th>Adresse</th><th class="text-end">Montant</th><th>Statut</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${recentDeliveries}">
+                                <td class="fw-semibold lt-nowrap" th:text="${d.orderNumber}">CMD</td>
+                                <td class="lt-nowrap" th:text="${#temporals.format(d.orderDate, 'dd/MM/yyyy HH:mm')}">date</td>
+                                <td th:text="${d.address}">adresse</td>
+                                <td class="text-end lt-nowrap"
+                                    th:text="${#numbers.formatDecimal(d.orderTotal, 1, 'WHITESPACE', 2, 'COMMA')} + ' DT'">0 DT</td>
+                                <td><span class="lt-status" th:classappend="'lt-status-' + ${d.status}"
+                                          th:text="${d.statusLabel}">statut</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="lt-empty" th:if="${#lists.isEmpty(recentDeliveries)}">
+                        <i class="fa-solid fa-route"></i>Aucune livraison effectuée pour l'instant.
+                    </div>
+                </section>
+
+                <!-- Client : un coup de main plutôt qu'une liste de droits -->
+                <section class="lt-card" th:if="${isCustomer and !isStaff and !isCourier}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-regular fa-comments"></i></span>
+                        <h2>Une question ?</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <p class="mb-3">Pour une commande, une allergie à signaler ou une réservation de groupe,
+                            appelez-nous ou écrivez-nous.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-lt-primary" th:with="info=${@restaurantProperties}" th:href="'tel:' + ${info.phoneLink}">
+                                <i class="fa-solid fa-phone me-2"></i><span th:text="${@restaurantProperties.phone}">Téléphone</span></a>
+                            <a class="btn btn-lt-outline" th:href="@{/contact}"><i class="fa-regular fa-envelope me-2"></i>Nous écrire</a>
+                            <a class="btn btn-link" th:href="@{/reservation}">Réserver une table</a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Droits du compte (personnel et livreurs) -->
+                <section class="lt-card" th:unless="${isCustomer and !isStaff and !isCourier}">
+                    <div class="lt-card-header">
+                        <span class="lt-card-icon"><i class="fa-solid fa-user-shield"></i></span>
+                        <h2>Vos droits d'accès</h2>
+                    </div>
+                    <div class="lt-card-body">
+                        <ul class="lt-access-list">
+                            <th:block th:if="${isAdmin}">
+                                <li><i class="fa-solid fa-check"></i><span>Toute la gestion du restaurant : carte et plats,
+                                    tables, réservations, commandes, livraisons et livreurs, stock d'ingrédients.</span></li>
+                                <li><i class="fa-solid fa-check"></i><span>Statistiques de ventes et gestion des comptes
+                                    utilisateurs (rôles, activation, mots de passe).</span></li>
+                                <li><i class="fa-solid fa-check"></i><span>Suppressions, réservées à l'administrateur.</span></li>
+                            </th:block>
+                            <th:block th:if="${isStaff and !isAdmin}">
+                                <li><i class="fa-solid fa-check"></i><span>Réservations, commandes, clients et livraisons
+                                    (affectation des livreurs, suivi).</span></li>
+                                <li><i class="fa-solid fa-check"></i><span>Disponibilité des plats et des tables,
+                                    entrées et sorties de stock.</span></li>
+                                <li><i class="fa-solid fa-xmark text-danger"></i><span>Pas d'accès aux statistiques,
+                                    aux comptes utilisateurs ni aux suppressions.</span></li>
+                            </th:block>
+                            <th:block th:if="${isCourier}">
+                                <li><i class="fa-solid fa-check"></i><span>Uniquement les livraisons qui vous sont affectées :
+                                    départ, livraison effectuée ou échec.</span></li>
+                                <li><i class="fa-solid fa-check"></i><span>Indiquer votre disponibilité.</span></li>
+                            </th:block>
+                            <th:block th:if="${isCustomer}">
+                                <li><i class="fa-solid fa-check"></i><span>Vos commandes et vos réservations uniquement.</span></li>
+                                <li><i class="fa-solid fa-check"></i><span>Commander, réserver une table, annuler en ligne
+                                    (commande non confirmée, réservation jusqu'à 2 h avant).</span></li>
+                                <li><i class="fa-solid fa-xmark text-danger"></i><span>Pas d'accès à l'administration.</span></li>
+                            </th:block>
+                        </ul>
+                        <div th:if="${isStaff}" class="d-flex flex-wrap gap-2 mt-3">
+                            <a th:href="@{/admin}" class="btn btn-lt-primary"><i class="fa-solid fa-gauge-high me-2"></i>Gestion du restaurant</a>
+                            <a th:href="@{/swagger-ui.html}" class="btn btn-lt-outline" target="_blank"
+                               rel="noopener"><i class="fa-solid fa-book-open me-2"></i>Documentation de l'API</a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

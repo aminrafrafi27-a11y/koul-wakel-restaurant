@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Clients', 'clients', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Clients</h1>
+            <p>Clients inscrits sur le site et clients enregistrés au comptoir ou par téléphone.</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/clients/nouveau}"><i class="fa-solid fa-user-plus me-2"></i>Nouveau client</a>
+        </div>
+    </div>
+
+    <form class="adm-filters" th:action="@{/admin/clients}" method="get" role="search">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-6 col-xl-4">
+                <label class="form-label" for="q">Recherche</label>
+                <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="Nom, téléphone ou email">
+            </div>
+            <div class="col-auto d-flex gap-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <a class="btn btn-lt-outline btn-sm-lt" th:if="${q != null and !#strings.isEmpty(q)}" th:href="@{/admin/clients}"
+                   aria-label="Effacer la recherche" title="Effacer la recherche"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${@adm.plural(page.totalElements, 'client', 'clients')}">0 client</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+            <table class="table lt-table">
+                <thead><tr><th>Client</th><th>Contact</th><th>Adresse</th><th>Depuis</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${page.content}">
+                    <td>
+                        <a class="fw-semibold" th:href="@{/admin/clients/{id}(id=${c.id})}" th:text="${c.fullName}">Client</a>
+                        <span class="adm-sub" th:if="${c.hasAccount}"><i class="fa-solid fa-circle-user me-1"></i>Compte sur le site</span>
+                    </td>
+                    <td>
+                        <a th:href="'tel:' + ${c.phone}" th:text="${c.phone}">Tél.</a>
+                        <span class="adm-sub" th:if="${c.email != null}"><a th:href="'mailto:' + ${c.email}" th:text="${c.email}">Email</a></span>
+                    </td>
+                    <td><span class="small" th:text="${c.address != null} ? ${c.address} : '—'">Adresse</span></td>
+                    <td class="lt-nowrap" th:text="${#temporals.format(c.createdAt, 'dd/MM/yyyy')}">01/01/2026</td>
+                    <td>
+                        <div class="adm-actions">
+                            <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/clients/{id}(id=${c.id})}">Fiche</a>
+                            <a class="btn btn-lt-outline btn-adm btn-adm-icon" th:href="@{/admin/commandes/nouvelle(client=${c.id})}"
+                               title="Nouvelle commande pour ce client" aria-label="Nouvelle commande pour ce client"><i class="fa-solid fa-receipt"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}"><i class="fa-solid fa-users"></i>Aucun client ne correspond à cette recherche.</div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

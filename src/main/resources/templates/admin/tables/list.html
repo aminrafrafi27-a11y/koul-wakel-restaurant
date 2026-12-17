@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Tables', 'tables', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Tables</h1>
+            <p th:text="|${@adm.plural(tables.size(), 'table', 'tables')} · ${seats} couverts en service|">Tables</p>
+        </div>
+        <div class="adm-page-actions" sec:authorize="hasRole('ADMIN')">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/tables/nouvelle}"><i class="fa-solid fa-plus me-2"></i>Ajouter une table</a>
+        </div>
+    </div>
+
+    <!-- Recherche de tables libres -->
+    <section class="adm-card mb-3">
+        <div class="adm-card-head"><h2>Tables libres pour un créneau</h2></div>
+        <div class="adm-card-body">
+            <form class="row g-2 align-items-end" th:action="@{/admin/tables}" method="get">
+                <input type="hidden" name="etat" th:value="${etat}" th:if="${etat != null}">
+                <div class="col-sm-4 col-xl-3">
+                    <label class="form-label" for="date">Date</label>
+                    <input class="form-control" type="date" id="date" name="date" th:value="${date}" required>
+                </div>
+                <div class="col-6 col-sm-3 col-xl-2">
+                    <label class="form-label" for="heure">Heure</label>
+                    <select class="form-select" id="heure" name="heure" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="slot : ${timeSlots}" th:value="${#temporals.format(slot, 'HH:mm')}"
+                                th:text="${#temporals.format(slot, 'HH:mm')}" th:selected="${slot == heure}">20:00</option>
+                    </select>
+                </div>
+                <div class="col-6 col-sm-2">
+                    <label class="form-label" for="personnes">Personnes</label>
+                    <input class="form-control" type="number" id="personnes" name="personnes" min="1" max="20" th:value="${personnes}" required>
+                </div>
+                <div class="col-sm-3 col-xl-2">
+                    <button type="submit" class="btn btn-lt-primary btn-sm-lt w-100"><i class="fa-solid fa-magnifying-glass me-2"></i>Vérifier</button>
+                </div>
+            </form>
+            <div class="alert alert-warning lt-alert mt-3 mb-0" th:if="${availabilityError != null}">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:text="${availabilityError}">Erreur</span>
+            </div>
+            <div class="mt-3" th:if="${freeTables != null}">
+                <p class="fw-semibold mb-2" th:if="${!#lists.isEmpty(freeTables)}">
+                    <i class="fa-solid fa-circle-check text-success me-1"></i>
+                    <span th:text="|${@adm.plural(freeTables.size(), 'table libre', 'tables libres')} le ${@adm.day(date)} à ${#temporals.format(heure, 'HH:mm')} pour ${personnes} :|">Tables libres</span>
+                </p>
+                <div class="d-flex flex-wrap gap-2" th:if="${!#lists.isEmpty(freeTables)}">
+                    <span class="lt-status lt-status-DISPONIBLE" th:each="t : ${freeTables}"
+                          th:text="|n°${t.number} · ${t.capacity} pl. · ${t.location}|">Table</span>
+                </div>
+                <p class="mb-0 text-danger" th:if="${#lists.isEmpty(freeTables)}">
+                    <i class="fa-regular fa-calendar-xmark me-1"></i>Aucune table libre sur ce créneau.
+                </p>
+                <a class="btn btn-lt-outline btn-sm-lt mt-3" th:if="${!#lists.isEmpty(freeTables)}"
+                   th:href="@{/admin/reservations/nouvelle}"><i class="fa-regular fa-calendar-plus me-2"></i>Créer une réservation</a>
+            </div>
+        </div>
+    </section>
+
+    <nav class="adm-tabs" aria-label="Filtrer par état">
+        <a th:href="@{/admin/tables}" th:classappend="${etat == null} ? 'active'">Toutes</a>
+        <a th:each="s : ${T(com.koulwakel.restaurant.entity.enums.TableStatus).values()}"
+           th:href="@{/admin/tables(etat=${s})}" th:classappend="${etat == s} ? 'active'">
+            <span th:text="${s.label}">État</span><span class="adm-tab-count" th:text="${counts.get(s)}">0</span></a>
+    </nav>
+
+    <div class="adm-tables" th:unless="${#lists.isEmpty(tables)}">
+        <article class="adm-table-tile" th:each="t : ${tables}" th:classappend="'is-' + ${t.status}">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="adm-table-number" th:text="'n°' + ${t.number}">n°1</div>
+                    <span class="adm-sub" th:text="|${t.capacity} places · ${t.location}|">4 places</span>
+                </div>
+                <span class="lt-status" th:classappend="'lt-status-' + ${t.status}" th:text="${t.statusLabel}">État</span>
+            </div>
+            <form th:action="@{/admin/tables/{id}/etat(id=${t.id})}" method="post">
+                <input type="hidden" name="back" th:value="${currentUrl}">
+                <label class="visually-hidden" th:for="'status' + ${t.id}" th:text="|État de la table n°${t.number}|">État</label>
+                <select class="form-select" th:id="'status' + ${t.id}" name="status" data-submit-on-change>
+                    <option th:each="s : ${T(com.koulwakel.restaurant.entity.enums.TableStatus).values()}"
+                            th:value="${s}" th:text="${s.label}" th:selected="${s == t.status}">État</option>
+                </select>
+                <noscript><button type="submit" class="btn btn-lt-soft btn-adm mt-2">Changer</button></noscript>
+            </form>
+            <div class="d-flex gap-2" sec:authorize="hasRole('ADMIN')">
+                <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/tables/{id}/modifier(id=${t.id})}"><i class="fa-solid fa-pen me-1"></i>Modifier</a>
+                <form th:action="@{/admin/tables/{id}/supprimer(id=${t.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer la table n°${t.number} ? Une table déjà utilisée ne peut pas être supprimée : passez-la hors service.|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-adm btn-adm-icon" title="Supprimer" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+        </article>
+    </div>
+    <div class="adm-card" th:if="${#lists.isEmpty(tables)}">
+        <div class="lt-empty"><i class="fa-solid fa-chair"></i>Aucune table dans cet état.</div>
+    </div>
+</div>
+</body>
+</html>

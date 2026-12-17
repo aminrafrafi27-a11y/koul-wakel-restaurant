@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Suivre une réservation')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main>
+    <header class="lt-page-hero" th:style="'background-image: url(' + @{/images/site/salle.jpg} + ')'">
+        <div class="container">
+            <div class="lt-breadcrumb"><a th:href="@{/}">Accueil</a> / <a th:href="@{/reservation}">Réservation</a> / Suivi</div>
+            <h1>Suivre ou annuler une réservation</h1>
+            <p>Saisissez la référence reçue lors de la réservation et l'email utilisé.</p>
+        </div>
+    </header>
+
+    <section class="lt-section-sm">
+        <div class="container" style="max-width: 900px;">
+            <div th:replace="~{fragments/layout :: flash}"></div>
+
+            <section class="lt-card mb-4">
+                <div class="lt-card-header">
+                    <span class="lt-card-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <h2>Retrouver ma réservation</h2>
+                </div>
+                <div class="lt-card-body">
+                    <!-- POST : l'email n'apparaît jamais dans l'URL -->
+                    <form th:action="@{/reservation/suivi}" method="post" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label" for="reference">Référence</label>
+                            <input type="text" class="form-control text-uppercase" id="reference" name="reference" required
+                                   maxlength="20" placeholder="RES-…" th:value="${reference}" autocomplete="off">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label" for="email">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" required maxlength="120"
+                                   th:value="${email}" autocomplete="email">
+                        </div>
+                        <div class="col-md-3 d-grid">
+                            <button type="submit" class="btn btn-lt-primary"><i class="fa-solid fa-magnifying-glass me-2"></i>Rechercher</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <article class="lt-ticket" th:if="${reservation != null}" th:with="r=${reservation}">
+                <header class="lt-ticket-head py-4">
+                    <p class="mb-1">Réservation</p>
+                    <div class="lt-ticket-ref mt-0" th:text="${r.reference}">RES</div>
+                </header>
+                <div class="lt-card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="h5 mb-0" th:text="${r.customerName}">Client</h2>
+                        <span class="lt-status" th:classappend="'lt-status-' + ${r.status}" th:text="${r.statusLabel}">Statut</span>
+                    </div>
+                    <ul class="lt-info-list mb-4">
+                        <li><span>Date</span><span th:text="${@fmt.longDate(r.date)}">date</span></li>
+                        <li><span>Horaire</span>
+                            <span th:text="|${#temporals.format(r.time, 'HH:mm')} – ${#temporals.format(r.endTime, 'HH:mm')}|">20:00</span></li>
+                        <li><span>Personnes</span><span th:text="${r.partySize}">2</span></li>
+                        <li><span>Table</span><span th:text="|N° ${r.tableNumber}|">N° 1</span></li>
+                        <li th:if="${r.comment != null}"><span>Commentaire</span><span th:text="${r.comment}">commentaire</span></li>
+                        <li><span>Demandée le</span><span th:text="${@fmt.dateTime(r.createdAt)}">date</span></li>
+                    </ul>
+
+                    <form th:if="${canCancel}" th:action="@{/reservation/suivi/annuler}" method="post"
+                          data-confirm="Annuler définitivement cette réservation ? La table sera libérée.">
+                        <input type="hidden" name="reference" th:value="${r.reference}">
+                        <input type="hidden" name="email" th:value="${email}">
+                        <button type="submit" class="btn btn-lt-danger-outline">
+                            <i class="fa-regular fa-calendar-xmark me-2"></i>Annuler ma réservation
+                        </button>
+                    </form>
+                    <p class="lt-muted-note mb-0" th:if="${!canCancel and (r.status.name() == 'EN_ATTENTE' or r.status.name() == 'CONFIRMEE')}">
+                        <i class="fa-solid fa-phone me-1"></i>L'annulation en ligne n'est plus possible à moins de
+                        <span th:text="|${cancelMinHours} h|">2 h</span> du créneau : appelez-nous au
+                        <a th:with="info=${@restaurantProperties}" th:href="'tel:' + ${info.phoneLink}" th:text="${@restaurantProperties.phone}">tel</a>.
+                    </p>
+                </div>
+            </article>
+
+            <p class="text-center mt-4 mb-0">
+                <a th:href="@{/reservation}"><i class="fa-regular fa-calendar-plus me-1"></i>Faire une nouvelle réservation</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

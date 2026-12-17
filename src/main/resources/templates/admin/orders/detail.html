@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout(|Commande ${order.orderNumber}|, 'commandes', ~{::#page})}">
+<body>
+<div id="page" th:with="o=${order}, idx=${steps.indexOf(order.status)}">
+    <a class="adm-back" th:href="@{/admin/commandes}"><i class="fa-solid fa-arrow-left"></i>Commandes en cours</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="|Commande ${o.orderNumber}|">Commande</h1>
+            <p>
+                <span th:text="${@fmt.dateTime(o.orderDate)}">Date</span> ·
+                <i class="fa-solid" th:classappend="${@adm.typeIcon(o.type)}"></i> <span th:text="${o.typeLabel}">Type</span>
+                <th:block th:if="${o.tableNumber != null}"> · table n°<span th:text="${o.tableNumber}">1</span></th:block>
+            </p>
+        </div>
+        <span class="lt-status fs-6" th:classappend="'lt-status-' + ${o.status}" th:text="${o.statusLabel}">État</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-8">
+            <!-- Avancement et actions -->
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Avancement</h2></div>
+                <div class="adm-card-body">
+                    <ol class="adm-steps mb-3" th:unless="${o.status.name() == 'ANNULEE'}">
+                        <li th:each="s, it : ${steps}"
+                            th:classappend="${it.index < idx} ? 'is-done' : (${it.index == idx} ? 'is-current' : '')">
+                            <i class="fa-solid" th:classappend="${@adm.orderIcon(s)}"></i>
+                            <span th:text="${s.name() == 'LIVREE'} ? ${T(com.koulwakel.restaurant.entity.enums.OrderStatus).finalLabelFor(o.type)} : ${s.label}">Étape</span>
+                        </li>
+                    </ol>
+                    <div class="alert alert-danger lt-alert mb-3" th:if="${o.status.name() == 'ANNULEE'}">
+                        <i class="fa-solid fa-ban me-2"></i>Cette commande est annulée.
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2" th:unless="${#sets.isEmpty(o.nextStatuses)}">
+                        <form th:each="next : ${@adm.forwardStatuses(o.nextStatuses)}"
+                              th:action="@{/admin/commandes/{id}/statut(id=${o.id})}" method="post">
+                            <input type="hidden" name="status" th:value="${next}">
+                            <button type="submit" class="btn btn-lt-primary btn-sm-lt">
+                                <i class="fa-solid me-2" th:classappend="${@adm.orderIcon(next)}"></i><span th:text="${@adm.orderAction(next, o.type)}">Action</span>
+                            </button>
+                        </form>
+                        <form th:if="${o.nextStatuses.contains(T(com.koulwakel.restaurant.entity.enums.OrderStatus).ANNULEE)}"
+                              th:action="@{/admin/commandes/{id}/statut(id=${o.id})}" method="post"
+                              th:attr="data-confirm=|Annuler la commande ${o.orderNumber} ? Les ingrédients déjà déduits seront remis en stock.|">
+                            <input type="hidden" name="status" value="ANNULEE">
+                            <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-xmark me-2"></i>Annuler la commande</button>
+                        </form>
+                    </div>
+                    <p class="small text-muted-lt mb-0" th:if="${#sets.isEmpty(o.nextStatuses)}">
+                        Commande terminée : aucune action possible.
+                    </p>
+                    <p class="small text-muted-lt mt-3 mb-0" th:if="${o.status.name() == 'EN_ATTENTE'}">
+                        <i class="fa-solid fa-circle-info me-1"></i>À la confirmation, les ingrédients de la recette sont retirés du stock.
+                    </p>
+                </div>
+            </section>
+
+            <!-- Plats -->
+            <section class="adm-card">
+                <div class="adm-card-head">
+                    <h2>Plats commandés</h2>
+                    <span class="small" th:with="n=${#aggregates.sum(o.items.![quantity])}" th:text="${n} + (${n} > 1 ? ' portions' : ' portion')">0</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table lt-table">
+                        <thead><tr><th>Plat</th><th class="text-end">Prix</th><th class="text-end">Qté</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        <tr th:each="item : ${o.items}">
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <img th:if="${item.dishImageUrl != null}" class="adm-thumb" th:src="@{${item.dishImageUrl}}" alt="" loading="lazy">
+                                    <span th:text="${item.dishName}">Plat</span>
+                                </div>
+                            </td>
+                            <td class="adm-num" th:text="${@fmt.money(item.unitPrice)}">0 DT</td>
+                            <td class="adm-num" th:text="${item.quantity}">1</td>
+                            <td class="adm-num fw-semibold" th:text="${@fmt.money(item.lineTotal)}">0 DT</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr th:if="${o.delivery != null}">
+                            <td colspan="3" class="text-end text-muted-lt">Frais de livraison</td>
+                            <td class="adm-num" th:text="${@fmt.money(o.delivery.deliveryFee)}">0 DT</td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" class="text-end fw-semibold">Total</td>
+                            <td class="adm-num fw-bold" th:text="${@fmt.money(o.totalAmount)}">0 DT</td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <section class="adm-card" th:if="${o.notes != null}">
+                <div class="adm-card-head"><h2>Remarques</h2></div>
+                <div class="adm-card-body"><p class="mb-0" th:text="${o.notes}">Remarques</p></div>
+            </section>
+        </div>
+
+        <div class="col-xl-4">
+            <section class="adm-card">
+                <div class="adm-card-head"><h2>Client</h2></div>
+                <div class="adm-card-body">
+                    <ul class="lt-info-list">
+                        <li><span>Nom</span><span><a th:href="@{/admin/clients/{id}(id=${o.customerId})}" th:text="${o.customerName}">Client</a></span></li>
+                        <li><span>Téléphone</span><span><a th:href="'tel:' + ${o.customerPhone}" th:text="${o.customerPhone}">Tél.</a></span></li>
+                        <li><span>Paiement</span><span th:text="${o.paymentLabel}">Paiement</span></li>
+                        <li><span>Réglée</span><span th:text="${o.paid} ? 'Oui' : 'Non, à encaisser'">Non</span></li>
+                        <li><span>Stock</span><span th:text="${o.stockDeducted} ? 'Ingrédients déduits' : 'Pas encore déduit'">Stock</span></li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Livraison -->
+            <section class="adm-card" th:if="${o.delivery != null}" th:with="del=${o.delivery}">
+                <div class="adm-card-head">
+                    <h2>Livraison</h2>
+                    <span class="lt-status" th:classappend="'lt-status-' + ${del.status}" th:text="${del.statusLabel}">État</span>
+                </div>
+                <div class="adm-card-body">
+                    <ul class="lt-info-list mb-3">
+                        <li><span>Contact</span><span th:text="${del.contactName}">Nom</span></li>
+                        <li><span>Adresse</span><span th:text="${del.address}">Adresse</span></li>
+                        <li><span>Téléphone</span><span><a th:href="'tel:' + ${del.contactPhone}" th:text="${del.contactPhone}">Tél.</a></span></li>
+                        <li th:if="${del.instructions != null}"><span>Instructions</span><span th:text="${del.instructions}">Instructions</span></li>
+                        <li><span>Livreur</span><span th:text="${del.deliveryPersonName ?: 'Pas encore affecté'}">Livreur</span></li>
+                        <li th:if="${del.deliveredAt != null}"><span>Livrée</span><span th:text="${@fmt.dateTime(del.deliveredAt)}">Date</span></li>
+                    </ul>
+
+                    <th:block th:if="${(del.status.name() == 'EN_ATTENTE' or del.status.name() == 'ASSIGNEE')
+                                      and o.status.name() != 'EN_ATTENTE' and o.status.name() != 'EN_LIVRAISON' and !o.status.isFinal()}">
+                        <form th:action="@{/admin/commandes/{id}/livreur(id=${o.id})}" method="post" th:unless="${#lists.isEmpty(couriers)}">
+                            <label class="form-label" for="deliveryPersonId"
+                                   th:text="${del.deliveryPersonId == null} ? 'Affecter un livreur' : 'Changer de livreur'">Affecter un livreur</label>
+                            <div class="d-flex gap-2">
+                                <select class="form-select" id="deliveryPersonId" name="deliveryPersonId" required>
+                                    <option value="">Livreurs disponibles…</option>
+                                    <option th:each="c : ${couriers}" th:value="${c.id}" th:text="|${c.fullName} · ${c.phone}|">Livreur</option>
+                                </select>
+                                <button type="submit" class="btn btn-lt-primary btn-sm-lt">Affecter</button>
+                            </div>
+                        </form>
+                        <p class="small text-danger mb-0" th:if="${#lists.isEmpty(couriers)}">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i>Aucun livreur disponible pour le moment.
+                            <a th:href="@{/admin/livreurs}">Voir les livreurs</a>
+                        </p>
+                    </th:block>
+                    <p class="small text-muted-lt mb-0" th:if="${o.status.name() == 'EN_ATTENTE' and del.deliveryPersonId == null}">
+                        Confirmez la commande pour pouvoir affecter un livreur.
+                    </p>
+                </div>
+            </section>
+
+            <section class="adm-danger-zone mt-3" sec:authorize="hasRole('ADMIN')"
+                     th:if="${o.status.name() == 'EN_ATTENTE' or o.status.name() == 'ANNULEE'}">
+                <h2>Supprimer la commande</h2>
+                <p class="small text-muted-lt">Possible pour une commande en attente ou annulée. Les autres restent dans le chiffre d'affaires.</p>
+                <form th:action="@{/admin/commandes/{id}/supprimer(id=${o.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer définitivement la commande ${o.orderNumber} ?|">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-sm-lt"><i class="fa-solid fa-trash me-2"></i>Supprimer</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+</body>
+</html>

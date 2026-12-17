@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Saisie d'une entrée (livraison fournisseur) ou d'une sortie (perte, casse) ; réutilisée par les pages du stock. -->
+<section th:fragment="card" class="adm-card" id="mouvement">
+    <div class="adm-card-head"><h2>Entrée ou sortie de stock</h2></div>
+    <div class="adm-card-body">
+        <form th:action="@{/admin/stock/mouvements}" th:object="${movementForm}" method="post" novalidate>
+            <input type="hidden" name="back" th:value="${currentUrl}">
+            <div class="row g-2 mb-3" role="radiogroup" aria-label="Type de mouvement">
+                <label class="adm-choice col-6">
+                    <input type="radio" th:field="*{type}" value="ENTREE">
+                    <span><i class="fa-solid fa-arrow-down me-2"></i>Entrée</span>
+                </label>
+                <label class="adm-choice col-6">
+                    <input type="radio" th:field="*{type}" value="SORTIE">
+                    <span><i class="fa-solid fa-arrow-up me-2"></i>Sortie</span>
+                </label>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="ingredientId">Ingrédient</label>
+                <select class="form-select" th:field="*{ingredientId}" required
+                        th:classappend="${#fields.hasErrors('ingredientId')} ? 'is-invalid'">
+                    <option value="">Choisir…</option>
+                    <option th:each="i : ${allIngredients}" th:value="${i.id}"
+                            th:text="|${i.name} (${@adm.qty(i.quantityInStock)} ${i.unitLabel})|">Ingrédient</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{ingredientId}">Erreur</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="quantity">Quantité</label>
+                <input class="form-control" type="number" step="0.001" min="0.001" th:field="*{quantity}" required
+                       th:classappend="${#fields.hasErrors('quantity')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{quantity}">Erreur</div>
+                <div class="form-text">Dans l'unité de l'ingrédient (kg, L, pièce…).</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="reason">Motif <span class="text-muted-lt fw-normal">(facultatif)</span></label>
+                <input class="form-control" th:field="*{reason}" maxlength="255" placeholder="Livraison fournisseur, perte, casse…"
+                       th:classappend="${#fields.hasErrors('reason')} ? 'is-invalid'">
+                <div class="invalid-feedback" th:errors="*{reason}">Erreur</div>
+            </div>
+            <button type="submit" class="btn btn-lt-primary w-100"><i class="fa-solid fa-check me-2"></i>Enregistrer le mouvement</button>
+        </form>
+    </div>
+</section>
+</body>
+</html>

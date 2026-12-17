@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Plats', 'plats', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Plats</h1>
+            <p>Un plat indisponible reste visible sur la carte mais ne peut plus être commandé.</p>
+        </div>
+        <div class="adm-page-actions" sec:authorize="hasRole('ADMIN')">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/carte/plats/nouveau(categorie=${categorie})}"><i class="fa-solid fa-plus me-2"></i>Nouveau plat</a>
+        </div>
+    </div>
+
+    <form class="adm-filters" th:action="@{/admin/carte/plats}" method="get" role="search">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5 col-xl-4">
+                <label class="form-label" for="q">Recherche</label>
+                <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="Nom ou description">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="categorie">Catégorie</label>
+                <select class="form-select" id="categorie" name="categorie" data-submit-on-change>
+                    <option value="">Toutes</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="|${c.name} (${c.dishCount})|"
+                            th:selected="${c.id == categorie}">Catégorie</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="dispo">Disponibilité</label>
+                <select class="form-select" id="dispo" name="dispo" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option value="true" th:selected="${dispo != null and dispo}">Disponibles</option>
+                    <option value="false" th:selected="${dispo != null and !dispo}">Indisponibles</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-xl-1 d-flex gap-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt flex-grow-1" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/carte/plats}" aria-label="Effacer les filtres" title="Effacer les filtres"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${@adm.plural(page.totalElements, 'plat', 'plats')}">0 plat</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+            <table class="table lt-table">
+                <thead><tr><th>Plat</th><th>Catégorie</th><th class="text-end">Prix</th><th>Préparation</th><th>Disponibilité</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${page.content}">
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <img th:if="${d.imageUrl != null}" class="adm-thumb" th:src="@{${d.imageUrl}}" alt="" loading="lazy">
+                            <span th:unless="${d.imageUrl != null}" class="adm-thumb adm-thumb-empty"><i class="fa-solid fa-bowl-food"></i></span>
+                            <div>
+                                <strong th:text="${d.name}">Plat</strong>
+                                <span class="adm-sub" th:if="${d.featured}"><i class="fa-solid fa-star text-warning me-1"></i>Recommandé par le chef</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="lt-nowrap" th:text="${d.categoryName}">Catégorie</td>
+                    <td class="adm-num fw-semibold" th:text="${@fmt.money(d.price)}">0 DT</td>
+                    <td class="lt-nowrap" th:text="${@fmt.minutes(d.preparationTime)}">15 min</td>
+                    <td>
+                        <form th:action="@{/admin/carte/plats/{id}/disponibilite(id=${d.id})}" method="post">
+                            <input type="hidden" name="available" th:value="${!d.available}">
+                            <input type="hidden" name="back" th:value="${currentUrl}">
+                            <button type="submit" class="btn btn-adm" th:classappend="${d.available} ? 'btn-lt-soft' : 'btn-lt-muted'"
+                                    th:title="${d.available} ? 'Rendre indisponible' : 'Remettre à la carte'">
+                                <i class="fa-solid me-1" th:classappend="${d.available} ? 'fa-toggle-on' : 'fa-toggle-off'"></i>
+                                <span th:text="${d.available} ? 'Disponible' : 'Indisponible'">Disponible</span>
+                            </button>
+                        </form>
+                    </td>
+                    <td>
+                        <div class="adm-actions">
+                            <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/carte/plats/{id}/recette(id=${d.id})}"><i class="fa-solid fa-scale-balanced me-1"></i>Recette</a>
+                            <a sec:authorize="hasRole('ADMIN')" class="btn btn-lt-outline btn-adm btn-adm-icon"
+                               th:href="@{/admin/carte/plats/{id}/modifier(id=${d.id})}" title="Modifier" aria-label="Modifier"><i class="fa-solid fa-pen"></i></a>
+                            <a class="btn btn-lt-outline btn-adm btn-adm-icon" th:href="@{/menu/{id}(id=${d.id})}" target="_blank" rel="noopener"
+                               title="Voir sur le site" aria-label="Voir sur le site"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}">
+            <i class="fa-solid fa-magnifying-glass"></i>Aucun plat ne correspond à ces critères.
+        </div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Messages', 'messages', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Messages reçus</h1>
+            <p>Envoyés depuis la page Contact. Répondez par email ou par téléphone, puis marquez le message comme traité.</p>
+        </div>
+    </div>
+
+    <nav class="adm-tabs" aria-label="Filtre des messages">
+        <a th:href="@{/admin/messages}" th:classappend="${filtre == 'a-traiter'} ? 'active'">
+            À traiter<span class="adm-tab-count" th:if="${adminNav.unreadMessages > 0}" th:text="${adminNav.unreadMessages}">0</span></a>
+        <a th:href="@{/admin/messages(filtre='traites')}" th:classappend="${filtre == 'traites'} ? 'active'">Traités</a>
+        <a th:href="@{/admin/messages(filtre='tous')}" th:classappend="${filtre == 'tous'} ? 'active'">
+            Tous<span class="adm-tab-count" th:text="${total}">0</span></a>
+    </nav>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${@adm.plural(page.totalElements, 'message', 'messages')}">0 message</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <article class="adm-message-item adm-card-body" th:each="m : ${page.content}" th:classappend="${!m.handled} ? 'is-new'">
+            <div class="d-flex flex-wrap justify-content-between gap-2">
+                <div class="min-w-0">
+                    <h3 class="h6 mb-1" th:text="${m.subject}">Objet</h3>
+                    <span class="small">
+                        <strong th:text="${m.fullName}">Nom</strong> ·
+                        <a th:href="'mailto:' + ${m.email}" th:text="${m.email}">Email</a>
+                        <th:block th:if="${m.phone != null}"> · <a th:href="'tel:' + ${m.phone}" th:text="${m.phone}">Tél.</a></th:block>
+                    </span>
+                </div>
+                <div class="text-end small text-muted-lt">
+                    <span class="d-block" th:text="${@fmt.dateTime(m.createdAt)}">Date</span>
+                    <span class="d-block" th:if="${m.handled and m.handledAt != null}" th:text="|Traité ${@fmt.dateTime(m.handledAt)}|">Traité</span>
+                </div>
+            </div>
+            <p class="adm-message" th:text="${m.message}">Message</p>
+            <div class="adm-actions justify-content-start mt-3">
+                <a class="btn btn-lt-primary btn-adm" th:with="reply=${@adm.replyLink(m.email, m.subject)}" th:href="${reply}"><i class="fa-solid fa-reply me-1"></i>Répondre</a>
+                <form th:action="@{/admin/messages/{id}/traite(id=${m.id})}" method="post">
+                    <input type="hidden" name="handled" th:value="${!m.handled}">
+                    <input type="hidden" name="back" th:value="${currentUrl}">
+                    <button type="submit" class="btn btn-adm" th:classappend="${m.handled} ? 'btn-lt-outline' : 'btn-lt-soft'">
+                        <i class="fa-solid me-1" th:classappend="${m.handled} ? 'fa-rotate-left' : 'fa-check'"></i>
+                        <span th:text="${m.handled} ? 'Remettre à traiter' : 'Marquer traité'">Marquer traité</span>
+                    </button>
+                </form>
+                <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/messages/{id}/supprimer(id=${m.id})}" method="post"
+                      th:attr="data-confirm=|Supprimer le message de ${m.fullName} ?|">
+                    <input type="hidden" name="back" th:value="${currentUrl}">
+                    <button type="submit" class="btn btn-lt-danger-soft btn-adm btn-adm-icon" title="Supprimer" aria-label="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+        </article>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}">
+            <i class="fa-regular fa-envelope-open"></i>
+            <span th:text="${filtre == 'a-traiter'} ? 'Aucun message en attente de réponse.' : 'Aucun message.'">Aucun message.</span>
+        </div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

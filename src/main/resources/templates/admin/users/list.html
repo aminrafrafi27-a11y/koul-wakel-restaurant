@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout('Comptes', 'utilisateurs', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Comptes utilisateurs</h1>
+            <p>Accès au site et à la gestion : administrateurs, personnel, livreurs et clients.</p>
+        </div>
+        <div class="adm-page-actions">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/utilisateurs/nouveau}"><i class="fa-solid fa-user-plus me-2"></i>Nouveau compte</a>
+        </div>
+    </div>
+
+    <form class="adm-filters" th:action="@{/admin/utilisateurs}" method="get" role="search">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5 col-xl-4">
+                <label class="form-label" for="q">Recherche</label>
+                <input class="form-control" type="search" id="q" name="q" th:value="${q}" placeholder="Identifiant, nom ou email">
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label" for="role">Rôle</label>
+                <select class="form-select" id="role" name="role" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option th:each="r : ${T(com.koulwakel.restaurant.entity.enums.RoleName).values()}"
+                            th:value="${r}" th:text="${r.label}" th:selected="${r == role}">Rôle</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="actif">Accès</label>
+                <select class="form-select" id="actif" name="actif" data-submit-on-change>
+                    <option value="">Tous</option>
+                    <option value="true" th:selected="${actif != null and actif}">Actifs</option>
+                    <option value="false" th:selected="${actif != null and !actif}">Bloqués</option>
+                </select>
+            </div>
+            <div class="col-md-2 col-xl-1 d-flex gap-2">
+                <button type="submit" class="btn btn-lt-primary btn-sm-lt flex-grow-1" aria-label="Rechercher"><i class="fa-solid fa-magnifying-glass"></i></button>
+                <a class="btn btn-lt-outline btn-sm-lt" th:href="@{/admin/utilisateurs}" aria-label="Effacer les filtres" title="Effacer les filtres"><i class="fa-solid fa-xmark"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <section class="adm-card">
+        <div class="adm-card-head">
+            <h2 th:text="${@adm.plural(page.totalElements, 'compte', 'comptes')}">0 compte</h2>
+            <span class="small" th:if="${page.totalPages > 1}" th:text="|Page ${page.page + 1} sur ${page.totalPages}|">Page 1</span>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(page.content)}">
+            <table class="table lt-table">
+                <thead><tr><th>Compte</th><th>Rôles</th><th>Fiche liée</th><th>Accès</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="u : ${page.content}">
+                    <td>
+                        <strong th:text="${u.fullName}">Nom</strong>
+                        <span class="adm-sub"><span th:text="${u.username}">identifiant</span> · <a th:href="'mailto:' + ${u.email}" th:text="${u.email}">Email</a></span>
+                    </td>
+                    <td>
+                        <span class="adm-role" th:each="label : ${u.roleLabels}" th:text="${label}">Rôle</span>
+                    </td>
+                    <td class="small">
+                        <a th:if="${u.customerId != null}" th:href="@{/admin/clients/{id}(id=${u.customerId})}"><i class="fa-solid fa-user me-1"></i><span th:text="${u.customerName}">Client</span></a>
+                        <a th:if="${u.deliveryPersonId != null}" class="d-block" th:href="@{/admin/livreurs/{id}(id=${u.deliveryPersonId})}"><i class="fa-solid fa-motorcycle me-1"></i><span th:text="${u.deliveryPersonName}">Livreur</span></a>
+                        <span th:if="${u.customerId == null and u.deliveryPersonId == null}" class="text-muted-lt">—</span>
+                    </td>
+                    <td><span class="lt-status" th:classappend="${u.enabled} ? 'lt-status-ACTIF' : 'lt-status-INACTIF'" th:text="${u.enabled} ? 'Actif' : 'Bloqué'">Actif</span></td>
+                    <td>
+                        <div class="adm-actions">
+                            <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/utilisateurs/{id}/modifier(id=${u.id})}"><i class="fa-solid fa-pen me-1"></i>Modifier</a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(page.content)}"><i class="fa-solid fa-user-shield"></i>Aucun compte ne correspond à ces critères.</div>
+    </section>
+    <nav th:replace="~{fragments/layout :: pagination(${page}, ${pageBase})}"></nav>
+</div>
+</body>
+</html>

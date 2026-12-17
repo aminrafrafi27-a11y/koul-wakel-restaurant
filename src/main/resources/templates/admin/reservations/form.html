@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: layout(${reservation == null} ? 'Nouvelle réservation' : |Réservation ${reservation.reference}|, 'reservations', ~{::#page})}">
+<body>
+<div id="page">
+    <a class="adm-back" th:href="@{/admin/reservations}"><i class="fa-solid fa-arrow-left"></i>Réservations</a>
+    <div class="adm-page-head">
+        <div>
+            <h1 th:text="${reservation == null} ? 'Nouvelle réservation' : |Modifier la réservation ${reservation.reference}|">Réservation</h1>
+            <p th:if="${reservation == null}">Réservation prise par téléphone ou au comptoir. Le client est retrouvé par son email.</p>
+            <p th:if="${reservation != null}">
+                <span class="lt-status" th:classappend="'lt-status-' + ${reservation.status}" th:text="${reservation.statusLabel}">État</span>
+                enregistrée le <span th:text="${@fmt.dateTime(reservation.createdAt)}">date</span>
+            </p>
+        </div>
+    </div>
+
+    <form th:action="${reservation == null} ? @{/admin/reservations/nouvelle} : @{/admin/reservations/{id}/modifier(id=${reservation.id})}"
+          th:object="${form}" method="post" novalidate>
+        <div class="alert alert-danger lt-alert" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i><span th:each="e : ${#fields.globalErrors()}" th:text="${e}">Erreur</span>
+        </div>
+        <div class="row g-3">
+            <div class="col-xl-8">
+                <section class="adm-card">
+                    <div class="adm-card-body">
+                        <div class="adm-form-section">
+                            <h2>Créneau</h2>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="date">Date</label>
+                                    <input type="date" class="form-control" th:field="*{date}" th:min="${#temporals.createToday()}" required
+                                           th:classappend="${#fields.hasErrors('date')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{date}">Erreur</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="time">Heure</label>
+                                    <select class="form-select" th:field="*{time}" required th:classappend="${#fields.hasErrors('time')} ? 'is-invalid'">
+                                        <option value="">Choisir…</option>
+                                        <option th:each="slot : ${timeSlots}" th:value="${#temporals.format(slot, 'HH:mm')}"
+                                                th:text="${#temporals.format(slot, 'HH:mm')}">20:00</option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{time}">Erreur</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="partySize">Personnes</label>
+                                    <input type="number" class="form-control" th:field="*{partySize}" min="1" max="20" required
+                                           th:classappend="${#fields.hasErrors('partySize')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{partySize}">Erreur</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="tableId">Table</label>
+                                    <select class="form-select" th:field="*{tableId}">
+                                        <option value="">Attribution automatique (plus petite table libre adaptée)</option>
+                                        <option th:each="t : ${tables}" th:value="${t.id}"
+                                                th:text="|Table n°${t.number} · ${t.capacity} places · ${t.location}|">Table</option>
+                                    </select>
+                                    <div class="form-text">La table choisie doit être libre sur le créneau et assez grande : sinon un message l'indique.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="adm-form-section">
+                            <h2>Commentaire</h2>
+                            <textarea class="form-control" rows="2" th:field="*{comment}" maxlength="500"
+                                      placeholder="Anniversaire, chaise bébé, terrasse…"
+                                      th:classappend="${#fields.hasErrors('comment')} ? 'is-invalid'"></textarea>
+                            <div class="invalid-feedback" th:errors="*{comment}">Erreur</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="col-xl-4">
+                <section class="adm-card">
+                    <div class="adm-card-head"><h2>Client</h2></div>
+                    <div class="adm-card-body">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label" for="firstName">Prénom</label>
+                                <input class="form-control" th:field="*{firstName}" maxlength="60" required
+                                       th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{firstName}">Erreur</div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="lastName">Nom</label>
+                                <input class="form-control" th:field="*{lastName}" maxlength="60" required
+                                       th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{lastName}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="phone">Téléphone</label>
+                                <input class="form-control" type="tel" th:field="*{phone}" required
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{phone}">Erreur</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="email">Email</label>
+                                <input class="form-control" type="email" th:field="*{email}" required
+                                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{email}">Erreur</div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-lt-primary w-100 mt-3"><i class="fa-solid fa-check me-2"></i>Enregistrer</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </form>
+</div>
+</body>
+</html>

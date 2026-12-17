@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{admin/layout :: layout('Catégories', 'categories', ~{::#page})}">
+<body>
+<div id="page">
+    <div class="adm-page-head">
+        <div>
+            <h1>Catégories de la carte</h1>
+            <p>Dans l'ordre d'affichage sur le site.</p>
+        </div>
+        <div class="adm-page-actions" sec:authorize="hasRole('ADMIN')">
+            <a class="btn btn-lt-primary btn-sm-lt" th:href="@{/admin/carte/categories/nouvelle}"><i class="fa-solid fa-plus me-2"></i>Nouvelle catégorie</a>
+        </div>
+    </div>
+
+    <section class="adm-card">
+        <div class="table-responsive" th:unless="${#lists.isEmpty(categories)}">
+            <table class="table lt-table">
+                <thead><tr><th>Ordre</th><th>Catégorie</th><th>Plats</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${categories}">
+                    <td class="lt-nowrap fw-semibold" th:text="${c.displayOrder}">1</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-3">
+                            <img th:if="${c.imageUrl != null}" class="adm-thumb" th:src="@{${c.imageUrl}}" alt="" loading="lazy">
+                            <span th:unless="${c.imageUrl != null}" class="adm-thumb adm-thumb-empty"><i class="fa-solid fa-layer-group"></i></span>
+                            <div>
+                                <strong th:text="${c.name}">Catégorie</strong>
+                                <span class="adm-sub" th:text="${c.description}">Description</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="lt-nowrap">
+                        <a th:href="@{/admin/carte/plats(categorie=${c.id})}" th:text="${@adm.plural(c.dishCount, 'plat', 'plats')}">0 plat</a>
+                    </td>
+                    <td>
+                        <div class="adm-actions">
+                            <a class="btn btn-lt-outline btn-adm" th:href="@{/admin/carte/plats(categorie=${c.id})}">Voir les plats</a>
+                            <a sec:authorize="hasRole('ADMIN')" class="btn btn-lt-outline btn-adm btn-adm-icon"
+                               th:href="@{/admin/carte/categories/{id}/modifier(id=${c.id})}" title="Modifier" aria-label="Modifier"><i class="fa-solid fa-pen"></i></a>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="lt-empty" th:if="${#lists.isEmpty(categories)}">
+            <i class="fa-solid fa-layer-group"></i>Aucune catégorie : commencez par en créer une.
+        </div>
+    </section>
+</div>
+</body>
+</html>
